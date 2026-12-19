@@ -30,3 +30,23 @@
 - After clip / screenshot:
 - Known issues or things to check:
 - `decisions.tsv` updated if a feel or look call was made:
+
+## Snow-First Check (primary priority)
+
+- Snow subsystem this PR touches (`SnowField` / `SkiSnowSolver` / `SnowRenderer` / `SnowFX` + `SnowAudio` / none):
+- Reads snow from the shared `SnowField` (depth, density kg/m³, liquid water %, crust, deformation), with density and liquid water kept separate? Notes:
+- Debug evidence (SnowField heatmap, force-vector overlay, slider values):
+- Studio pipeline stage (Phase 1 Snow Gym / Phase 2 vertical slice / Phase 3 full bowl):
+
+### Snow Gate (required before Phase 2 starts)
+
+- Side-by-side Snow Gym clip of the **exact same carve** attached:
+  - Champagne Cold-Smoke (−15 °C, 60% RH, 35–45 kg/m³):
+  - Heavy Coastal/Wet (−1 °C, 95% RH, 180–300 kg/m³):
+- Visibly distinct between the two presets?
+  - Sink depth:
+  - Porpoise rebound:
+  - Trench / berm profile:
+  - Plume hang time (4–6 s cold smoke) vs heavy fast-dropping clumps (< 1 s):
+- `SnowField` debug heatmap for both presets attached:
+- Snow Gate approved by Jory (yes / no / not yet):

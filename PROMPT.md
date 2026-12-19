@@ -8,6 +8,63 @@ You are building **JAPOW**, a native 3D game for **Windows PC and Xbox**, built 
 
 I don't know how to build games. I do know what this should feel like. Treat my descriptions below as the vision, translate them into proper game-dev terms where needed, and keep my idea intact.
 
+## ⭐ PRIMARY PRIORITY: Snow-First Architecture (read this before every other section)
+
+**Snow is the #1 priority of JAPOW.** The snow is the game: how deep Japanese powder looks, sinks, floats, sprays, sounds and stays carved. Every other system (tricks, touring, terrain, cameras, outfits, menus, scoring, film editing) is built *on top of* the snow and reads from it. If a choice trades snow quality for anything else, snow wins.
+
+**Primary technical reference:** [`docs/snow-physics-research.md`](docs/snow-physics-research.md). Read it in full before Phase 0 planning and again at the start of every snow PR. It holds the sourced snow science, the weather-to-physics preset table, the *Steep* / AAA snow-tech findings, and the T4 architecture recommendations. Every snow number in this prompt comes from that doc; if this prompt and that doc ever disagree on a number, the doc wins and tell me.
+
+Key facts from the research doc to build from:
+- **Real Hokkaido snow is very light:** Furano's December–March normal snow-to-liquid ratio is about **26:1**, which is **under 40 kg/m³**. The JMA table gives about **50 kg/m³** at **−6 °C and below**.
+- **Density and wetness are two separate variables.** "Water %" as density ÷ water density (50 kg/m³ ≈ 5%) is **not** liquid water content. Dry powder has essentially **0% liquid water**; snow only turns moist/wet near 0 °C (15–25% liquid water is slush). Keep them as separate fields everywhere.
+- **Powder lift is displacement, not an air cushion:** skis plane by compressing and displacing snow volume, so resistive force and porpoise rebound scale with speed, snow depth and density.
+- **Weather presets (design starting values from doc §1.7):**
+
+| Preset | tempC | humidityPct | windKph | density (kg/m³) | planingLift | lateralDrag | clumpSize | plumeHangTime (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Champagne cold-smoke | −15 | 60 | 5 | 35–45 | 1.0 | 0.25 | tiny | 4–6 |
+| Hokkaido blower | −8 | 75 | 10 | 45–70 | 0.9 | 0.35 | small | 3–4 |
+| Settled / wind-packed | −6 | 70 | 35 | 90–140 | 0.6 | 0.6 | small–medium | 1–2 |
+| Heavy coastal / wet | −1 | 95 | 10 | 180–300 | 0.3 | 1.0 | large clumps | < 1 |
+| Wind slab / breakable crust | any, after wind | — | 40+ | surface layer dense | breaks then sinks | spikes on break | plates/blocks on break | low |
+
+- **Default Hokkaido preset is still open:** the research doc asks whether the default should be authentic ultra-light Furano-type snow (under ~40 kg/m³) or the heavier classic blower. Ask me before locking it; don't pick silently.
+- **T4 budget:** the NVIDIA T4 has **16 GB GDDR6** and **8.1 TFLOPS FP32**, so memory is plentiful but compute is modest. Spend the budget on the snow near the skier and keep distant snow cheap.
+
+### Studio pipeline: Snow Gym → Vertical Slice → Full Mountain
+
+Build in this order. A later stage never starts until the earlier stage's gate has passed and I've approved it.
+
+1. **Phase 1: Bare Snow Gym (Whitebox).** One plain ~400 m slope, placeholder grey/white art. **No menus, no tricks, no outfit picker, no HUD, no full mountain, no touring.** Only the four snow subsystems below, the skier on skis, the chase/8mm camera, the Xbox controller, and the F5 debug menu with the snow sliders. Goal: linked S-turns in powder feel effortless and hypnotic, and Champagne vs Heavy Wet feel clearly different.
+2. **Phase 2: 60-Second Hokkaido Vertical Slice.** Dress *one* ~60-second run (birch glade, a few booters/pillows, mist, lighting, 8mm film grade, default outfit, first tricks, the calm Japanese music and snow soundscape) to final quality. This proves the whole game works together on top of the finished snow.
+3. **Phase 3: Full Backcountry Bowl & Polish.** Only after the vertical slice sings: the rest of the mountain and other areas, touring, the full trick catalog, cameras including the GoPro mode, outfits, filming/segment editing, hazards and polish.
+
+The numbered phases further down this prompt ("Phases") still describe *what* gets built; this pipeline decides *when*. Where they conflict, this snow-first order wins: the Phase 1 there (ski feel & trick prototypes) becomes the Snow Gym, and tricks, booters and outfits move to Phase 2 or later.
+
+### The 4 isolated snow subsystems (one stacked PR each, in Phase 1)
+
+All four are centered on **`SnowField`**, a first-class data layer that weather, ski physics, terrain, shaders, particles and audio all read from every frame. Snow is never a set of separate visual hacks.
+
+- **PR 1: `SnowField` (Data Layer).** A spatial grid / render-target (skier-centred clipmap is fine) storing, per cell: snow **depth**, **density (kg/m³)** derived from `tempC`, `humidityPct`, `windKph` and riming (doc §1.7), **liquid water content %** (kept strictly separate from density), **crust strength** (`crustStrength`, for wind slab / breakable crust), compression, surface type, and the **runtime heightfield deformation**: the sunken trench plus **mass-conserving raised berms** (snow removed from a track moves sideways into berms or into particles/sluff, never just deleted). Tracks persist for the session. Verified with a **debug heatmap** view (toggle density, depth, liquid water, crust, deformation) before any fancy graphics exist.
+- **PR 2: `SkiSnowSolver` (Physics).** A **fixed-timestep (60–120 Hz)** contact solver that samples `SnowField` at each ski's **tip, waist and tail** to compute **sink damping**, **hydrodynamic/displacement planing lift** (the **porpoise** bounce), **edge hold**, and **lateral drag**, plus tip dive/bog when slow or backseat, and crust break-then-sink. Old tracks, skin tracks and crust must be *felt*. Verified with **force-vector overlays** and **live sliders** (`snowDepth`, `planingLift`, `sinkDamping`, `lateralDrag`, `turnRebound`, `tipDiveThreshold`, plus the weather inputs `tempC`, `humidityPct`, `windKph`).
+- **PR 3: `SnowRenderer` (Visuals).** **Runtime tessellated heightfield displacement** driven by the deformation buffer near the skier (inspired by *God of War Ragnarök*'s move to hardware tessellation and *Horizon: The Frozen Wilds*' persistent deep-snow trails), with real 3D trench walls and berms, **cold blue-cyan subsurface scattering** in trenches, **micro-glint sparkle** (strongest on cold dry snow in sun), darker compressed snow in tracks, and **wet vs dry roughness**. Never 2D decal tracks.
+- **PR 4: `SnowFX` + `SnowAudio` (Feedback).** **Two-tier GPU compute particles**: ballistic **snow chunks**/sluff with real mass, and lingering **volumetric cold-smoke plumes** that white-room the lens; plus **surface-reactive audio** (muffled powder silence, crisp chatter on crust, chunky wet snow). Chunk size, plume hang time and sound all read `SnowField` density and liquid water content (see the preset table).
+
+Each of these stacked PRs gets its own visual gate clip. Later systems (tricks, touring, avalanche, cameras) query `SnowField` instead of inventing their own snow.
+
+### Hard "Snow Gate" (must pass before Phase 2)
+
+Before Phase 2 (the vertical slice) begins, attach a **side-by-side Snow Gym gameplay clip of the exact same carve** (same line, same speed range, same camera) in:
+- **Champagne Cold-Smoke (`−15 °C`, 60% RH, 35–45 kg/m³)**, and
+- **Heavy Coastal/Wet (`−1 °C`, 95% RH, 180–300 kg/m³)**.
+
+The clip must show **visibly distinct**: sink depth, porpoise rebound, trench/berm profile, and plume hang time (4–6 s lingering cold smoke) vs heavy fast-dropping clumps (< 1 s). Also include the `SnowField` debug heatmap for both presets. If the two presets look or feel the same, the gate has not passed. I approve the gate before any Phase 2 work starts.
+
+### *Steep* (2016) benchmark
+
+- **Keep from *Steep*:** massive vertical terrain scale and steep chutes with long sightlines; visceral rider **mass and momentum** (weight shifting into carves, arms/poles reacting in big air) with **dynamic wind and surface audio**; and an **optional first-person GoPro camera mode** alongside the primary handheld 8mm ski-filmer camera.
+- **Beat *Steep*:** no hard white plane with 2D decal tracks; no sparse alpha-smoke puffs; no flat grey shadows (use blue-cyan subsurface shadows in snow); no floating arcade `+140 X3` score HUD. JAPOW wins on real-depth 3D trenches and berms, weather-driven snow, fluid-layer porpoise physics, and dense GPU cold-smoke.
+
 ## How we work
 
 1. **Game bible.** Before anything else, create `BIBLE.md`: what this game is, the references, the core loop, art direction, controls, tuning defaults, a "what's fun" list, a decisions log, and "rules from my corrections". Read it at the start of every phase and keep it current.
@@ -61,6 +118,7 @@ This follows the devinworkshop.dev labs "Build a 3D game with several Devins in 
 - **Engine:** In Phase 0, compare Unity, Unreal, Godot and native DirectX, and recommend the engine that builds and runs most cleanly with the Xbox GDK on the Windows T4 VM and can deliver the analog film look at a steady 60 FPS. Explain the choice and wait for my approval.
 - **GPU proof:** Make sure the game renders on the T4, not a software adapter (Microsoft Basic Render Driver / WARP). Log the adapter the game uses, and report measured frame time and FPS from live gameplay, not from an exported video.
 - **Playing it yourself:** I can watch and play on the session's **Computer** viewer. It can forward a connected Xbox controller to the session (Game controllers menu). Devin should test controller input itself, and say clearly whether a real controller or a virtual/keyboard fallback was used.
+- **Cross-platform friendly:** I also test locally on my **16 GB Apple Silicon MacBook**, as well as on your **Windows NVIDIA T4 VM**. Where it is compatible with the Windows PC / Xbox GDK target, keep the core graphics and engine architecture cleanly cross-platform (for example Metal / Vulkan / DX12 through **Godot 4**, or **wgpu** / **SDL3**), and keep working memory under about **4–6 GB** so a build can run on my Mac. Include this in the Phase 0 engine comparison. The Windows PC / GDK target stays the primary target.
 - **Captures:** Record gameplay from the Windows desktop and attach the recordings to the pull request. Use the plugin's `demo-clips` skill for trailer-style cuts, labelled with the real platform ("Windows PC with Xbox controller").
 
 ## Controls: Xbox controller, EA Skate style
@@ -181,6 +239,8 @@ Reference photos of grabs and rotations are in `references/tricks/grabs/` and `r
 
 ## Phases
 
+**Order override:** follow the snow-first studio pipeline at the top of this prompt (Phase 1 Bare Snow Gym → Snow Gate → Phase 2 60-second vertical slice → Phase 3 full backcountry bowl & polish). Snow comes first; menus, tricks, outfits and the full mountain wait until the Snow Gate passes.
+
 - **Phase 0: Setup.** Confirm the Windows T4 GPU VM and driver (`nvidia-smi`), set up the Xbox CLI, Visual Studio and the public GDK with the XBOX Development plugin, recommend the engine, then create the project, the repo skills in `.agents/skills/` (design with the analog film look, and play-test-game), `data/tricks-db.json`, `references/frames/`, `BIBLE.md`, the decision log, the `yt-dlp` + `ffmpeg` video-to-contact-sheet script in `scripts/`, and a list of the reference images and ski-film clips you want from me. Propose the visual style you can deliver well.
 - **Phase 1: Ski feel & trick prototype.** One test slope with a natural booter and pillow drop, placeholder art. Build the 5 ski-feel and trick-control prototypes behind a switcher (covering powder turns, pop, cork/double-cork axis control, and grabs, using `data/tricks-db.json`) and let me pick. Launch the build so I can play all 5 with my Xbox controller in the Computer viewer. Add the F5 debug menu (on keyboard, also reachable from a controller shortcut). Deliverable: a clip of each prototype, frame-by-frame comparison against any reference trick clips I give you, and the comparison table.
 - **Phase 2: Powder, terrain, and touring mode.** Powder depth and float, persistent ski and skin tracks, face-shots, touring mode (climbing skins, bootpacking, transition, turbo fast-forward), one generated Japan-style mountain with birch trees, pillows and a small Japanese mountain village in the valley below, and a first analog film-look pass (grain, halation, vignette, orange shell). Parallel child sessions fit here where systems split cleanly. Headless bots ski and tour random lines to find places where the skier clips through terrain, gets stuck, falls through the snow, or crashes. Save each failure as a replay seed and fix until they pass.
@@ -217,3 +277,11 @@ Reference photos of grabs and rotations are in `references/tricks/grabs/` and `r
 - **Earn the drop-in:** Never jump-cut from bootpacking/touring into skiing. Give topping out a quiet 2-second beat—clicking into bindings with wind blowing cold smoke across the tips overlooking the Hokkaido valley—before pushing off.
 - **Second explicit anti-reference (flat decal snow):** [This Bridger Bowl bootpack/ski clip](https://x.com/JeffHurray/status/2134158934625681650). Do **not** let the skier slide on top of a hard plane, stamp flat 2D grey track decals, emit faint disappearing mist puffs, or jump-cut the clip-in.
 - **Fall-line rhythm & body separation (not ice skating):** Skiing is a rhythmic dance across the **fall line** (the steepest downhill gradient), never steering a rigid box on ice. Pointing skis down the fall line accelerates with gravity; arcing across the fall line loads the skis into deep snow, compressing the skier and scrubbing speed in a cushioned powder splash; unweighting triggers the rebound pop back across the fall line into the next linked turn. Keep the skier's **upper body quiet and facing down the fall line** while legs, hips, and skis swing underneath with subtle pole-plant timing—fluid S-turn rhythm, zero rigid snap turning.
+
+
+## Audio & Calm Japanese Music (serene soundscape)
+
+- **Music direction:** sparse, meditative **Japanese ambient** in the ***Kankyō Ongaku* / Hiroshi Yoshimura** aesthetic: soft procedural or synthesized **koto**, **shakuhachi** breath accents, warm analog pads, gentle **pentatonic** motifs, lots of space. **No copyrighted tracks**, and no hype EDM, rock, or race music. Generate or synthesize original music (or use clearly licensed/CC0 material and list it), and ask me before using any external track.
+- **Dynamic mix:** during deep turns, face-shots and white-rooms, the music **gently ducks** into muffled snow silence, birch-tree wind, and ski-edge/powder acoustics driven by `SnowField` density (cold dry = muffled hush; settled/crust = crisp chatter; wet = heavy chunky slides). It **swells softly** back on ridge traverses, quiet pauses, skinning up, and the 2-second drop-in beat at the top.
+- **Surface-reactive snow audio** comes from `SnowFX` + `SnowAudio` (PR 4) and always follows the same `SnowField` data as the visuals.
+- Add F5 sliders for music volume, ducking amount and swell speed. Music is part of the Phase 2 vertical slice, not the Phase 1 Snow Gym (the Snow Gym can ship with snow/wind audio only).
