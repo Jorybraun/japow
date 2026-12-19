@@ -18,6 +18,24 @@ JAPOW should look like a frame from an old analog ski film shot in Japan by a cr
 - HUD: minimal and quiet, so the mountain reads. Monospace numbers if any.
 - Placeholder art is fine in Phase 1. Fun comes first, but keep the orange shell and the film grade.
 
+## Skier outfit picker (with cloth physics)
+
+The skier is not locked to one outfit. Offer a kit picker, and give every kit wind/spring cloth physics so jackets, hoods and baggy pants ripple and snap in high-speed powder turns and big airs.
+
+1. **Hokkaido backcountry baggy (default film look):** burnt-orange oversized gore-tex shell jacket, baggy dark snow pants, goggles, helmet or beanie. Pops hard against pale birch trees and cold mist.
+2. **Old-school 80s/90s hot-dogger:** vintage color-blocked neon/teal/magenta/yellow one-piece snowsuit or retro racing shell, headband or pom beanie, retro wraparound or glacier shades, loud retro ski graphics.
+3. **Additional swappable shells and kits:** for example a muted olive or navy Japanese backcountry shell.
+
+## Graphics upgrades (beat sterile arcade park ski games)
+
+Flat white snow, an empty blue gradient sky, tiny flat puffs, a rigid skier, a locked camera and neon HUD boxes are the baseline to beat. On the T4:
+
+1. **Volumetric deep powder and subsurface scattering:** deep persistent heightfield trenching (waist-deep S-turns); subsurface scattering with a cold blue glow in snow crevices and sunlit crests; micro-glint crystal sparkle; thick lit volumetric powder plumes that wash across the lens on face shots.
+2. **Volumetric Hokkaido atmosphere:** layered height fog and overcast mist, pale birch trees fading naturally into haze, drifting wind-blown snowfall with depth parallax, soft volumetric light shafts. Never a flat blue gradient sky.
+3. **Real ski-filmer camera and 8mm/16mm post stack:** follow-lag, subtle handheld filmer shake, speed-driven FOV breathing, shallow depth of field (distant villages and peaks softly blurred), halation around bright snow, fine analog grain, subtle gate weave, cold blue-white grade.
+4. **Cloth physics and weighted IK style:** dynamic jacket and pant wind flutter, smooth IK hand-to-ski grab blending, loose pole posture, weight shifts. Never rigid snap-to-pose canned animations.
+5. **Near-HUDless film UI:** no neon arcade HUD boxes or giant pop-up trick banners during gameplay. A minimal film-counter readout, or zero HUD in filmer mode, so every frame looks like a ski-movie still.
+
 ## Check before you open the pull request
 
 1. Take screenshots of: the title card, the test slope, a powder turn with spray, a birch-glade face-shot, a trick in the air, a landing, touring with skins, turbo on, a view down to the village.

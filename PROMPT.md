@@ -17,6 +17,16 @@ I don't know how to build games. I do know what this should feel like. Treat my 
      - `https://www.youtube.com/watch?v=WuBJhS5vjmY` (*Powder Skiing in Hokkaido - Japan's North Island*, Joe Dickson) — study the snow texture, birch trees, lighting, blower powder spray, turn cadence, and camera framing.
      - `https://www.youtube.com/watch?v=xi9katdH2ZM` (*Abstract: A Freeski Exhibition | (Full Movie) 4K*, Red Bull Snow) — rich source of backcountry skiing, tricks, line choice, and real ski-film camera work; slice key trick, pillow, and camera segments into `references/tricks/` and `references/video/`.
        - My two reference frames (birch-glade face-shot, and the village kicker from *Abstract* at 7:24) are described under "Look" below.
+   - **Stylish backcountry, deep powder and big jump references (pull and slice in Phase 0 too; all checked live on 19 Dec 2026):**
+     - `https://www.youtube.com/watch?v=hjaqXq4txBE` (*SAMMY CARLSON || KAMASE*, Sammy Carlson) — Sammy linking pillow zones and knife-edge spines in Japan, BC and Alaska; study pillow-to-pillow flow and how landings get absorbed in deep snow.
+     - `https://www.youtube.com/watch?v=8bV9xAp-V-4` (*Japan's Deepest Powder: Skiing Through Endless Storms*, Teton Gravity Research) — Maggie Voisin, Teal Harle and Nick McNutt on Japan's deepest storm days; study bottomless blower snow, face shots and how the snow swallows the skier.
+     - `https://www.youtube.com/watch?v=Hn21UDVOk3E` (*LO & BEHOLD | Henrik Harlaut*, Monster Energy) — Harlaut's loose, butter-heavy style; study butters, slow spins and tweaked grabs.
+     - `https://www.youtube.com/watch?v=75uL12ZJTxc` (*Candide Thovex - A bit of skiing*, Candide Thovex) — home-run laps; study playful, effortless line choice and speed carried through terrain.
+     - `https://www.youtube.com/watch?v=WDRGBpLrzEA` (*Keep Your Tips Up | Sean Pettit Full Backcountry Part*, Red Bull) — Pettit's 2016 backcountry part; study big natural features, big air and stomped landings.
+     - `https://www.youtube.com/watch?v=rHf2hfGXSIw` (*Tanner Hall - Exclusive Poor Boyz Productions Edit (2009)*, Poor Boyz Productions) — the classic PBP freeski-film look and big, stylish airs.
+     - `https://www.youtube.com/watch?v=E3zFEhrcAvU` (*THIS IS HOME - A Film By The Faction Collective*, The Faction Collective) — big-mountain freeride lines and ski-film camera work.
+     - `https://www.youtube.com/watch?v=yClSokmYYgk` (*Eye Trip (2010) - Full Ski Movie*, Level 1) — creative freestyle in natural terrain (Wallisch, Casabon, Harlaut and others).
+   - **Per-trick clips:** every grab and rotation in `data/tricks-db.json` has `reference_video_url` (with a `?t=` start time where the clip is inside a longer video), `reference_video_title` and `reference_video_note`; the readable list is in `docs/tricks-database.md` under "Reference videos". Use these to slice takeoff, grab window and landing frames for each trick. `null` means no verified clip was found; ask me rather than substituting a guessed clip.
    - Ask me for any extra timestamps or specific trick clips to add.
 4. **Five scrappy prototypes when unsure.** When a feel question isn't settled (ski physics, trick rotation/grab controls, camera, powder spray, film scoring), build 5 rough, deliberately different prototypes behind one switcher (keys 1 to 5), placeholder art only. First list the 10 most common ways people build that thing and make the prototypes differ from those defaults and from each other. Show me a short table: name, what's different, what to try, what to feel for. I pick. Then ask before deleting the losers.
 5. **F5 debug menu.** Build an in-game debug panel on F5 with live sliders for the tuning values: gravity, edge grip, powder drag, float, turn speed, pop force, spin/cork rotational inertia, tuck speed multiplier, spray amount, touring speed and turbo multiplier, camera distance and lag, snow depth, wind, time of day, and so on. Changes apply live. Add "copy values" and "reset" buttons so I can paste my chosen values back to you as the new defaults. It must not ship in the player build.
@@ -37,11 +47,12 @@ This follows the devinworkshop.dev labs "Build a 3D game with several Devins in 
 
 1. **Repo skills.** Keep repo skills in `.agents/skills/`: `design/SKILL.md` (the analog film look in "Look" below) and `play-test-game/SKILL.md` (how to run the game, play it with controller input, a debug state hook (game state readable for testing), a `?speed=0.25` slow mode for play-testing, and what recordings must show). Every session and child session follows them.
 2. **Plan first.** At the start of each phase, write or update `docs/plan.md`, post the plan, and wait for me to reply "Approved" before building that phase.
-3. **Branches.** Work on a branch named `integrate/game`.
-4. **Parallel child sessions, only where work splits cleanly.** When a phase splits into independent systems or areas (for example snow, touring, terrain, look and bots, or one mountain area each), update `docs/plan.md` to list the files and functions each part owns. Then start one child Devin session per part at the same time. Tell each child its part of `docs/plan.md`, the files it owns, the skills, and its branch (for example `system/snow`), made from `integrate/game`. Each child writes its part with automated tests (using the test framework that fits the engine chosen in Phase 0), only edits its own files, and pushes its branch. Children do not open pull requests. Wait for all children to finish, merge their branches into `integrate/game`, and wire the parts into the game loop until the project's test suite and Windows/GDK build both pass. Don't split one feature, one feel question, or one bug across children.
+3. **Stacked PRs (no giant phase PRs).** Break every phase into small, single-purpose stacked PRs (`phase-1/01-terrain` -> `main`, `phase-1/02-physics` -> `phase-1/01-terrain`, `phase-1/03-controls` -> `phase-1/02-physics`, etc.). Keep each PR focused on one system or milestone, self-contained, and passing tests + Windows/GDK build. In every PR description, state its stack position (e.g., `Stack 2/4 — base: phase-1/01-terrain`), link the parent/child PRs, and attach gameplay clips or screenshots for anything visual. When an earlier PR in the stack merges or changes, rebase the downstream branches cleanly.
+4. **Parallel child sessions, only where work splits cleanly.** When a phase splits into independent systems or areas (for example snow, touring, terrain, look and bots, or one mountain area each), update `docs/plan.md` to list the files and functions each part owns. Then start one child Devin session per part at the same time. Tell each child its part of `docs/plan.md`, the files it owns, the skills, and its stacked branch name and base branch. Each child writes its part with automated tests (using the test framework that fits the engine chosen in Phase 0), only edits its own files, pushes its branch, and opens its stacked PR against its assigned base branch (or hands off to the parent session to stack and wire into the game loop). Don't split one feature, one feel question, or one bug across children.
 5. **Let me play it.** When something is playable, launch the build on the Windows VM and tell me it is ready in the Computer viewer, so I can play it with my Xbox controller (or keyboard fallback) inside the session. Keep sending updated builds while we iterate on my feedback.
-6. **Play-test and record.** Before saying a phase is done, play-test the running build with controller input, following `play-test-game` and the Xbox plugin's `build-and-test` skill. Do not change the game state from code. Record real gameplay showing what the phase requires.
-7. **One pull request.** Open one pull request from `integrate/game` to `main` per phase (or update the existing one if I ask). Add the gameplay recording to the pull request. In the description, list each child session with its branch, show the test and bot results, describe what the recording shows, and include screenshots of the design skill's states next to the reference frames.
+6. **Play-test and record.** Before saying a PR or phase is ready, play-test the running build with controller input, following `play-test-game` and the Xbox plugin's `build-and-test` skill. Do not change the game state from code. Record real gameplay showing what the PR/phase requires.
+7. **PR checklist.** Every stacked PR includes: its stack order and base branch, test and bot results, gameplay recording/screenshots (including design-skill states next to reference frames when visuals change), and the child session link if a child built it.
+8. **PR template.** Fill out `.github/pull_request_template.md` on every stacked PR: stack position and base branch, target and reference, modeling and assets, playtest (controller and bots), and iteration with before/after clips.
 
 ## Platform: Windows PC and Xbox, on Devin's Windows T4 GPU VM
 
@@ -101,6 +112,31 @@ Each area gets its own terrain features, tree type and density, snow character, 
 - **Sound:** wind tied to speed, muffled powder turns, ski chatter on wind crust, skinning glide and pole plants in touring mode, the quiet after a face-shot, and the roar of a slide.
 
 
+## Deep powder, jumps and style (the core feel)
+
+These three are the heart of JAPOW. If the powder feels shallow, the jumps feel small, or the tricks look robotic, it isn't done, however good the graphics are.
+
+**Bottomless, waist-to-chest-deep blower powder**
+- Powder days put waist-to-chest-deep blower snow on the good faces. The skis ride under the surface; you see the trench and the spray, not the skis.
+- **White-room face shots:** in deep, fast turns the blower spray comes up over the skier's head and covers the camera for a moment, then clears. Use the chest-deep birch-glade face-shot frame under "Look" as the target.
+- **Deep carved trenches:** turns cut deep S-shaped trenches that stay in the snow for the session, with clean walls and snow piled on the outside of each turn.
+- **Float vs bog:** with speed and forward pressure the skis plane up and float on the powder. Leaning back, getting slow, or landing backseat makes the tips dive and the skier bog down, lose speed and get stuck. Powder rewards momentum and punishes sitting back.
+- **Plumes:** pillow lines, drops and landings throw explosive powder plumes that hang in the air, drift downwind and settle slowly. Landings in deep snow are soft and quiet, with a big cloud instead of a hard slap.
+
+**Big backcountry jumps, booters, natural kickers and pillow drops**
+- Features: hand-built backcountry booters, wind lips, cornices, cat-track gaps, cliff and pillow drops, and rollers. Spread them through every mountain area, from small rollers to big booters.
+- Give big features enough air time that the trick and the grab actually read: time to set the axis, reach and hold a grab at the apex, tweak it, let go and spot the landing. Small hits are for shiftys, butters and small spins.
+- Landings are steep, deep powder transitions, so a well-timed stomp keeps speed and throws a plume; a flat or backseat landing in deep snow bogs down or slams.
+
+**Pure freeski style**
+- Tweaked grabs held cleanly at the apex, not tapped and released. Holding a tweaked grab longer scores more style.
+- Slow, controlled, stylish spins (steeze) beat fast robotic button-mashing. Spinning faster than needed or mashing inputs should not score better than a smooth, held trick.
+- Effortless nose butters (and tail butters) off rollers and pillows, shiftys, and loose, surfy powder turns.
+- Clean stomps into bottomless landings, riding away with speed and a plume behind.
+- Scoring in `data/tricks-db.json` and the Phase 4 segment score should reward grab hold time, tweak, smooth rotation and stomp quality, powder shots and air, not trick spam.
+
+Use the stylish reference clips listed under "References and studying real ski videos" above, and the per-trick clips in `data/tricks-db.json`, to judge powder, jumps and style.
+
 ## Look: old-school 8mm/16mm analog ski film
 
 The visual target is old-school analog ski film, not sterile digital 4K. It's more cinematic than sterile digital 4K, and with a dedicated NVIDIA T4 GPU (16 GB) it can be done with real rendering: volumetric snow fog, subsurface scattering in snow, GPU snow particles, persistent snow deformation tracks, and an 8mm/16mm film post-processing shader.
@@ -114,9 +150,27 @@ The visual target is old-school analog ski film, not sterile digital 4K. It's mo
   - Backcountry snow lip / kicker launching over a snow-covered Japanese mountain village (wooden houses, utility poles, cedar forest, overcast valley), from Red Bull's *Abstract* at 7:24, with a crossed-ski grab.
 - Put this look in `.agents/skills/design/SKILL.md` so every session and child session follows it. Add F5 sliders for grain, halation, vignette and gate weave strength.
 
+**Skier outfit picker (with cloth physics).** The skier is not locked to one outfit. Add a kit picker (in the menu, and before dropping in) so I can choose the look. Every kit uses real wind/spring **cloth physics**, so jackets, hoods and baggy pants ripple and snap during high-speed powder turns and big airs.
+
+1. **Hokkaido backcountry baggy (default film look):** burnt-orange oversized gore-tex shell jacket and baggy dark snow pants, goggles, helmet or beanie. It pops hard against the pale birch trees and cold mist.
+2. **Old-school 80s/90s hot-dogger:** a vintage color-blocked neon/teal/magenta/yellow one-piece snowsuit or retro racing shell, a headband or pom beanie, retro wraparound or glacier shades, and loud retro ski graphics.
+3. **Additional swappable shells and kits:** for example a muted olive or navy Japanese backcountry shell, each with the same cloth physics.
+
+Put the outfit list and colors in `BIBLE.md`, and let me add or change kits.
+
+**Graphics upgrades: beat sterile arcade park ski games.** Digital park ski games with flat white snow, an empty blue gradient sky, tiny flat snow puffs, a rigid skier, a locked camera and neon HUD boxes are the baseline to beat. On the NVIDIA T4, aim for these five:
+
+1. **Volumetric deep powder and subsurface scattering:** deep, persistent heightfield trenching (waist-deep S-turns), subsurface scattering so snow crevices glow cold blue while crests catch the light, micro-glint crystal sparkle, and thick, lit volumetric powder plumes that wash across the lens on face shots.
+2. **Volumetric Hokkaido atmosphere:** layered height fog and overcast mist, pale birch trees fading naturally into haze, drifting wind-blown snowfall with depth parallax, and soft volumetric light shafts. Never a flat blue gradient sky.
+3. **Real ski-filmer camera and 8mm/16mm post stack:** follow-lag, subtle handheld filmer shake, speed-driven FOV breathing, shallow depth of field so distant villages and peaks are softly blurred, halation around bright snow, fine analog grain, subtle gate weave, and a cold blue-white grade.
+4. **Cloth physics and weighted IK style:** dynamic jacket and pant flutter in the wind, smooth IK hand-to-ski grab blending, loose pole posture and weight shifts. Never rigid snap-to-pose canned animations.
+5. **Near-HUDless film UI:** no cluttered neon arcade HUD boxes or giant pop-up trick banners during gameplay. A minimal film-counter readout, or zero HUD in filmer mode, so every frame looks like a ski-movie still.
+
 ## Trick database
 
-Use the structured rotations and grabs database at `data/tricks-db.json` (readable version: `docs/tricks-database.md`). The trick detector, scoring, and IK grab targets must use its real freeskiing anatomy and physics instead of guessing. If it's missing, ask me for it before building tricks, and don't invent definitions that contradict it.
+Use the structured rotations and grabs database at `data/tricks-db.json` (readable version: `docs/tricks-database.md`). The trick detector, scoring, and IK grab targets must use its real freeskiing anatomy and physics instead of guessing. Each grab and rotation also carries a verified YouTube reference clip (`reference_video_url`) where one was found. If it's missing, ask me for it before building tricks, and don't invent definitions that contradict it.
+
+Reference photos of grabs and rotations are in `references/tricks/grabs/` and `references/tricks/rotations/`, with a contact sheet of the grab photos at `references/tricks/grabs-contact-sheet.jpg`. Each trick's photo path is in its `reference_image` field.
 
 ## Words to use (so we're specific)
 

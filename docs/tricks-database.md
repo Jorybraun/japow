@@ -38,57 +38,138 @@ Machine-readable twin: ski-tricks-database.json (import into the game as data/tr
 - Single corks are normally not fully inverted; a cork that goes upside down is sometimes called a d-spin.
 - Screamin' Seamen is a crossed-leg air position, not a hand grab.
 
+## Reference photos
+
+Real reference photos are in `references/tricks/grabs/` and `references/tricks/rotations/` (paths relative to the repo root; links below assume this file is at `docs/tricks-database.md`). Each photo was matched by the source page's caption, alt text or section heading and checked visually. `—` means no verified photo was found, so none was attached. Degree variants within a family (cork, double cork, misty, rodeo, flatspin, underflip) share one representative photo because a still cannot show the exact degree count. Sources for each photo are in `reference_image_source` in the JSON.
+
+## Reference videos
+
+Each grab and rotation has `reference_video_url`, `reference_video_title` and `reference_video_note` in the JSON, and a `video` column in the tables below. Every URL was checked live with YouTube oEmbed on 19 Dec 2026. Timestamps come from each video's YouTube chapters, its description grab list, or spoken mentions in its auto-captions (approximate to a few seconds); the link label shows the start time. `—` means no verified clip was found.
+
+| id | video | title | note |
+|---|---|---|---|
+| safety | [0:12](https://www.youtube.com/watch?v=0pGgOg6PHYs&t=12) | How To Safety & Mute Grab On Skis | Ski Addiction | Starts at the 'Safety Grab' chapter (0:12). Trampoline demo of the same-side safety grab. |
+| mute | [1:01](https://www.youtube.com/watch?v=0pGgOg6PHYs&t=61) | How To Safety & Mute Grab On Skis | Ski Addiction | Starts at the 'Mute Grab' chapter (1:01). Trampoline demo of the cross-hand mute. |
+| high_mute | — | — | No verified YouTube clip found in this pass. |
+| japan | [5:14](https://www.youtube.com/watch?v=wWgCIEpE0Ug&t=314) | How to Do the First 5 Grabs in Skiing | Stomp It Tutorials | Starts at the 'How to japan grab on skis' chapter (5:14) on snow. |
+| tail | [6:23](https://www.youtube.com/watch?v=wWgCIEpE0Ug&t=383) | How to Do the First 5 Grabs in Skiing | Stomp It Tutorials | Starts at the 'How to tail grab on skis' chapter (6:23) on snow. |
+| lead_tail | [1:23](https://www.youtube.com/watch?v=UQCnygRU01c&t=83) | Attempting Every Ski Grab in One Day | ABMskier | Starts at the 'LEAD TAIL' chapter (1:23); each grab is done in a bio 720 so leading vs trailing reads clearly. Also explained in Stomp It -VtqTcFjBfY from 8:45. |
+| nose | [3:12](https://www.youtube.com/watch?v=65P4FN9pP_Q&t=192) | All SKI GRABS in 8 minutes | Peak Force. | 'Nose grab' segment starts about 3:12 per the auto-captions. Narrated explainer with examples. |
+| blunt | [3:17](https://www.youtube.com/watch?v=f3xF7Msx4qw&t=197) | Advanced Ski Grabs Made Easy | Ski Addiction | Starts at the 'Tail and creative grabs' chapter (3:17); tail vs blunt (capped) shown from about 3:20, blunt demo about 3:52 (captions). |
+| nose_blunt | [2:22](https://www.youtube.com/watch?v=UQCnygRU01c&t=142) | Attempting Every Ski Grab in One Day | ABMskier | Starts at the chapter labelled 'TURE NOSE' (2:22, typo for 'true nose' in ABM's grab list). |
+| truck_driver | [7:30](https://www.youtube.com/watch?v=wWgCIEpE0Ug&t=450) | How to Do the First 5 Grabs in Skiing | Stomp It Tutorials | Starts at the 'How to truck driver on skis' chapter (7:30). |
+| octograb | [1:30](https://www.youtube.com/watch?v=0zoWPZ3fBlM&t=90) | How To Tony & Octo Grab On Skis | Ski Addiction | Octo grab explained from about 1:30 (captions: start with a Tony, then grab the other tail). Trampoline. |
+| critical | [2:40](https://www.youtube.com/watch?v=-KjVFYtCOn8&t=160) | How to do The First 10 Grabs in Skiing | John Davison | 'The sixth grab ... is going to be critical' at about 2:40 (captions); chapter 'Truck Driver and Critical' starts 1:46. |
+| cuban | [0:40](https://www.youtube.com/watch?v=FwUQnOILWE4&t=40) | How To Stale, Cuban & Christ Grab On Skis | Ski Addiction | Stale into Cuban (capped stale) explained from about 0:40 (captions). |
+| bow_and_arrow | [0:40](https://www.youtube.com/watch?v=FVZoGFB7aVM&t=40) | How To Truck Driver, Bow & Arrow and Seatbelt Grab On Skis | Ski Addiction | Bow and arrow broken down from a tweaked double safety from about 0:40 (captions). |
+| stale | [0:24](https://www.youtube.com/watch?v=FwUQnOILWE4&t=24) | How To Stale, Cuban & Christ Grab On Skis | Ski Addiction | Stale defined and demoed from about 0:24 (captions). |
+| seatbelt | [5:20](https://www.youtube.com/watch?v=UQCnygRU01c&t=320) | Attempting Every Ski Grab in One Day | ABMskier | Starts at the 'SEATBELT' chapter (5:20), done in a bio 720. |
+| screamin_seamen | [video](https://www.youtube.com/watch?v=yw_Uoa4ksO8) | How To Screamin' & Grab Variations On Skis | Ski Addiction | Whole tutorial on the Screamin' Seamen crossed-ski position and its grab variations. |
+| rocket_air | [0:40](https://www.youtube.com/watch?v=f3xF7Msx4qw&t=40) | Advanced Ski Grabs Made Easy | Ski Addiction | Rocket air (grabbing both tips) explained from about 0:40 (captions), after the truck driver. |
+| crossed_safety | — | — | No verified YouTube clip found in this pass. |
+| double_safety | [0:16](https://www.youtube.com/watch?v=FVZoGFB7aVM&t=16) | How To Truck Driver, Bow & Arrow and Seatbelt Grab On Skis | Ski Addiction | Double safety shown from about 0:16 (captions) as the warm-up before truck driver. |
+| tail_to_safety | [7:55](https://www.youtube.com/watch?v=Qg3UjMkC7Yw&t=475) | How to Flair on Skis and More | Ski Tips & Calling Tricks | Stomp It Tutorials | Starts at the chapter 'How to 540 Tail grab to safety grab' (7:55): a tail grab switched to a safety in the air. |
+| christ_air | [0:56](https://www.youtube.com/watch?v=FwUQnOILWE4&t=56) | How To Stale, Cuban & Christ Grab On Skis | Ski Addiction | Christ air (both tails) explained from about 0:56 (captions). |
+| japical | [3:00](https://www.youtube.com/watch?v=UQCnygRU01c&t=180) | Attempting Every Ski Grab in One Day | ABMskier | Starts at the 'DOUBLE JAPAN' chapter (3:00), done in a bio 720. |
+| flat_180 | [video](https://www.youtube.com/watch?v=bazzKY9QiRI) | How To 180 On Skis | Ski Addiction | Full 180 tutorial: takeoff, rotation, spotting, switch landing. |
+| flat_360 | [2:56](https://www.youtube.com/watch?v=HGquG0cQA5E&t=176) | First 5 Jump Tricks to Learn on Skis | John Davison | Starts at the 'How to 360' chapter (2:56). |
+| flat_540 | [5:30](https://www.youtube.com/watch?v=hQdXUw0_hkM&t=330) | How To 540 & 720 On Skis | Ski Addiction | Starts at the 'Executing 540s' chapter (5:30). |
+| flat_720 | [6:21](https://www.youtube.com/watch?v=hQdXUw0_hkM&t=381) | How To 540 & 720 On Skis | Ski Addiction | Starts at the 'Executing 720s' chapter (6:21). |
+| flat_900 | [4:26](https://www.youtube.com/watch?v=WJpwutIphVc&t=266) | Ski Spins Explained: 180° to 1080° | Peak Force. | Starts at the '900° — Two and a half turns' chapter (4:26); explainer with real footage and overhead animation. |
+| flat_1080 | [5:25](https://www.youtube.com/watch?v=WJpwutIphVc&t=325) | Ski Spins Explained: 180° to 1080° | Peak Force. | Starts at the '1080° — Three full turns' chapter (5:25); explainer with real footage and overhead animation. |
+| flat_1260 | — | — | No verified YouTube clip found in this pass. |
+| flat_1440 | — | — | No verified YouTube clip found in this pass. |
+| cork_540 | [video](https://www.youtube.com/watch?v=kMIQ7T-FVyM) | How to Cork 540 on Skis | Pro In-depth Trick Tip Ski Tutorial | Trifes | Full cork 540 tutorial (Cork Bible skis) from inrun through landing. |
+| cork_720 | [video](https://www.youtube.com/watch?v=QlQXjr3LHtE) | How to Cork 720 on Skis | Stomp It Tutorials | Full cork 720 tutorial, trampoline progression then on-snow. |
+| cork_900 | [video](https://www.youtube.com/watch?v=ux6fuODAFCc) | How to CORK 900 on skis with Jesper Tjäder | Freeride.com | Cork 900 trick tip with Jesper Tjäder. |
+| cork_1080 | [video](https://www.youtube.com/watch?v=O_SCLkiNzUw) | Cork 1080 on skis | Tom Fjellstad | Short 15 s clip titled 'Cork 1080 on skis'. |
+| double_cork_1080 | [video](https://www.youtube.com/watch?v=LfZNaRJG4Nk) | HOW TO ACTUALLY DOUBLE CORK 1080 on Skis | Pro In-depth Tutorial | Trifes | Full double cork 1080 tutorial: inrun, takeoff, rotation, second cork, landing. |
+| double_cork_1260 | [video](https://www.youtube.com/watch?v=jf-SEZcBvkU) | How to DOUBLE CORK 1260 on skis with Oscar Wester | Freeride.com | Double cork 1260 trick tip with Oscar Wester. |
+| double_cork_1440 | [video](https://www.youtube.com/watch?v=uX_uaHHTu3A) | How To Double Cork 1440 | Dub 14 Tutorial for Freeskiers (Trampoline to Snow) | Bruce Oldham | Double cork 1440 progression from trampoline to snow. |
+| switch_double_cork_1080 | [video](https://www.youtube.com/watch?v=xGFwMtnm7NY) | How To Switch Double Cork 1080 on Skis | Jump Trick Tip Tutorial for Park Skiing Progression | Trifes | Switch double cork 1080 tutorial: takeoff, rotation, landing. |
+| switch_double_cork_1260 | [video](https://www.youtube.com/watch?v=cMGWRNx1ZUQ) | How To Switch Double Cork 1260 | Sw Dub 12 Tutorial for Freeskiers | Bruce Oldham | Switch double cork 1260 tutorial. |
+| triple_cork_1440 | [video](https://www.youtube.com/watch?v=KDgwOuzJtjo) | Bobby Brown Triple Cork 1440 Slow Motion - Red Bull Moments | Red Bull | Slow-motion triple cork 1440 by Bobby Brown. |
+| triple_cork_1620 | [video](https://www.youtube.com/watch?v=vozZQ6K2ul8) | Henrik Harlaut Nose Butter Triple Cork 1620 Wins Gold Ski Big Air Winter X Games Aspen 2013 | HarlautJr | Harlaut's nose-butter triple cork 1620, X Games Aspen 2013 big air winning run. |
+| bio_540 | [video](https://www.youtube.com/watch?v=UHQYfeymWl4) | How To Bio 540 On Skis | Ski Addiction | Bio 540 tutorial. |
+| bio_720 | [video](https://www.youtube.com/watch?v=4_T3g1UsV3w) | How To Rodeo / Bio 720 on Skis the Easiest Way | Pro In-depth Tutorial | Trifes | Title covers rodeo/bio 720; the narration opens with 'we'll be talking about the bio 7' (captions). |
+| bio_900 | [video](https://www.youtube.com/watch?v=eJWrEVtXdN4) | Bio 900 | larshainc | Short 10 s clip titled 'Bio 900'. |
+| misty_540 | [video](https://www.youtube.com/watch?v=hCwIQiRjXvo) | How To Misty 540 On Skis | Ski Addiction | Misty 540 tutorial. |
+| misty_720 | [video](https://www.youtube.com/watch?v=xM2-OGDnIQs) | Misty 720 ski. | sigley12 | Short 13 s clip titled 'Misty 720 ski.' |
+| misty_900 | [video](https://www.youtube.com/watch?v=fBhs0A2xUE8) | How To Misty 900 On Skis | Ski Addiction | Misty 900 tutorial. |
+| rodeo_540 | [10:21](https://www.youtube.com/watch?v=58QWRqlZLso&t=621) | How to Flatspin and Rodeo on Skis | Stomp It Tutorials | Starts at the 'How to rodeo 540 on ski' chapter (10:21). |
+| rodeo_720 | — | — | No verified YouTube clip found in this pass. |
+| rodeo_900 | — | — | No verified YouTube clip found in this pass. |
+| switch_rodeo_540 | [video](https://www.youtube.com/watch?v=oKbALJh4mxI) | How To Switch Rodeo 540 On Skis | Ski Addiction | Switch rodeo 540 tutorial. |
+| flatspin_360 | [video](https://www.youtube.com/watch?v=sGnRUkBalgg) | How To Flatspin 360 On Skis | Ski Addiction | Flatspin 360 tutorial. |
+| flatspin_540 | [video](https://www.youtube.com/watch?v=ZjQrEsel5Rk) | HOW TO FLATSPIN 540 on Skis | Pro In-depth Tutorial | Trifes | Flatspin 540 tutorial. |
+| flatspin_720 | — | — | No verified YouTube clip found in this pass. |
+| underflip_540 | [3:00](https://www.youtube.com/watch?v=1EjjASbo39o&t=180) | Ski Tips & Calling Tricks | Underflips & Flairs | Stomp It Tutorials | Starts at the 'Underflip japan grab' chapter (3:00); underflip described as a side flip plus 180 (captions). |
+| underflip_720 | [video](https://www.youtube.com/watch?v=ssCiP_uvxTQ) | underflip 720 | GangstaFrankyBoy | Short 16 s clip titled 'underflip 720'. |
+| backflip | [video](https://www.youtube.com/watch?v=EU6JJImhm90) | How To Backflip On Skis | Ski Addiction | Backflip progression: trampoline, diving board, airbag, snow, park jump. |
+| laid_out_backflip | [1:04](https://www.youtube.com/watch?v=MyjryWblezs&t=64) | How To Backflips on Skis | 5 Levels to Spice It Up | Stomp It Tutorials | Starts at the 'Laid out backflips' chapter (1:04). |
+| double_backflip | [video](https://www.youtube.com/watch?v=R1mbnRncMWo) | How to DOUBLE BACKFLIP on skis with Jesper Tjäder | Freeride.com | Double backflip trick tip with Jesper Tjäder. |
+| frontflip | [video](https://www.youtube.com/watch?v=1cuE1oU8Yqo) | How To Frontflip/Tamedog On Skis | Ski Addiction | Frontflip (tamedog) tutorial. |
+| superman_frontflip | [video](https://www.youtube.com/watch?v=J_wo32Msnwc) | Superman frontflip ski!! | Markus Moraeus | Short 19 s clip titled 'Superman frontflip ski!!'. |
+| lincoln_loop | [video](https://www.youtube.com/watch?v=hnZwt9lbvcM) | How to Do a Lincoln Loop on Skis (Right) | Full Progression | Freeski Playbook | Lincoln loop progression: trampoline, foam pit, airbag, snow. |
+| shifty | [1:13](https://www.youtube.com/watch?v=-GQoLkXfG-c&t=73) | Most Important Trick / Skill in Skiing | Stomp It Tutorials | Starts at the 'How to shifty on skis' chapter (1:13). |
+| spread_eagle | [1:31](https://www.youtube.com/watch?v=9D_D5h-XzxM&t=91) | OLD SCHOOL SKI TRICKS: Park Dad Vol. 1 | Descent At Best | Starts at the 'Spread Eagle' chapter (1:31). |
+| daffy | [3:47](https://www.youtube.com/watch?v=9D_D5h-XzxM&t=227) | OLD SCHOOL SKI TRICKS: Park Dad Vol. 1 | Descent At Best | Starts at the 'Daffy' chapter (3:47). |
+| screamin_seamen | [video](https://www.youtube.com/watch?v=yw_Uoa4ksO8) | How To Screamin' & Grab Variations On Skis | Ski Addiction | Tutorial on the Screamin' Seamen crossed-ski position. |
+| hand_drag | [video](https://www.youtube.com/watch?v=It93RBp8SIQ) | How to Hand Drag on Skis | Stomp It Tutorials | Hand drag tutorial: style cartwheel, finding a roller, hand drag 360. |
+| nose_butter | [video](https://www.youtube.com/watch?v=YC4_bzjIFoE) | The Ultimate Guide to Nose Butters | Ski Addiction | Nose butter guide: types, jump to nose butter, nose press. |
+| tail_butter | [video](https://www.youtube.com/watch?v=vBJk0TA4roI) | How to Tail Butter on Skis for Beginners | Stomp It Tutorials | Tail butter tutorial for beginners. |
+
 ## 1. Rotations (47)
 
-| id | name | category | yaw | pitch | roll | inv | takeoff | landing | switch takeoff | can land switch | lands switch (listed takeoff) | unnatural x | min air (s) | feature | tuck inertia | spot % | base score |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| flat_180 | 180 | flat_spin | 180 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 0.69 | wind_lip | 0.54 | 25  | 123 
-| flat_360 | 360 | flat_spin | 360 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 0.83 | wind_lip | 0.53 | 25  | 186 
-| flat_540 | 540 | flat_spin | 540 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 0.97 | wind_lip | 0.52 | 25  | 249 
-| flat_720 | 720 | flat_spin | 720 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 1.11 | backcountry_booter | 0.51 | 25  | 312 
-| flat_900 | 900 | flat_spin | 900 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 1.25 | backcountry_booter | 0.5 | 25  | 375 
-| flat_1080 | 1080 | flat_spin | 1080 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 1.39 | backcountry_booter | 0.49 | 25  | 438 
-| flat_1260 | 1260 | flat_spin | 1260 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 1.53 | cliff_drop | 0.48 | 25  | 501 
-| flat_1440 | 1440 | flat_spin | 1440 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 1.67 | cliff_drop | 0.47 | 25  | 564 
-| cork_540 | Cork 540 | cork | 540 | 45 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.12 | pillow | 0.5 | 25  | 312 
-| cork_720 | Cork 720 | cork | 720 | 45 | 15 | 0 | either | regular | True | True | False | 1.15 | 1.26 | pillow | 0.5 | 25  | 366 
-| cork_900 | Cork 900 | cork | 900 | 45 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.4 | backcountry_booter | 0.5 | 25  | 420 
-| cork_1080 | Cork 1080 | cork | 1080 | 45 | 15 | 0 | either | regular | True | True | False | 1.15 | 1.54 | backcountry_booter | 0.5 | 25  | 474 
-| double_cork_1080 | Double Cork 1080 | double_cork | 1080 | 50 | 20 | 2 | either | regular | True | True | False | 1.15 | 2.24 | cliff_drop | 0.45 | 30  | 834 
-| double_cork_1260 | Double Cork 1260 | double_cork | 1260 | 50 | 20 | 2 | either | switch | True | True | True | 1.15 | 2.38 | cliff_drop | 0.45 | 30  | 888 
-| double_cork_1440 | Double Cork 1440 | double_cork | 1440 | 50 | 20 | 2 | either | regular | True | True | False | 1.15 | 2.52 | cliff_drop | 0.45 | 30  | 942 
-| switch_double_cork_1080 | Switch Double Cork 1080 | double_cork | 1080 | 50 | 20 | 2 | switch | switch | True | True | True | 1.15 | 2.24 | cliff_drop | 0.45 | 30  | 834 
-| switch_double_cork_1260 | Switch Double Cork 1260 | double_cork | 1260 | 50 | 20 | 2 | switch | regular | True | True | False | 1.15 | 2.38 | cliff_drop | 0.45 | 30  | 888 
-| triple_cork_1440 | Triple Cork 1440 | triple_cork | 1440 | 50 | 20 | 3 | either | regular | True | True | False | 1.15 | 2.87 | cliff_drop | 0.4 | 30  | 1122 
-| triple_cork_1620 | Triple Cork 1620 | triple_cork | 1620 | 50 | 20 | 3 | either | switch | True | True | True | 1.15 | 3.01 | cliff_drop | 0.4 | 30  | 1176 
-| bio_540 | Bio 540 | bio | 540 | -40 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.12 | pillow | 0.5 | 25  | 312 
-| bio_720 | Bio 720 | bio | 720 | -40 | 15 | 0 | either | regular | True | True | False | 1.15 | 1.26 | pillow | 0.5 | 25  | 366 
-| bio_900 | Bio 900 | bio | 900 | -40 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.4 | backcountry_booter | 0.5 | 25  | 420 
-| misty_540 | Misty 540 | misty | 540 | -60 | 20 | 1 | either | switch | True | True | True | 1.15 | 1.47 | pillow | 0.48 | 30  | 492 
-| misty_720 | Misty 720 | misty | 720 | -60 | 20 | 1 | either | regular | True | True | False | 1.15 | 1.61 | pillow | 0.48 | 30  | 546 
-| misty_900 | Misty 900 | misty | 900 | -60 | 20 | 1 | either | switch | True | True | True | 1.15 | 1.75 | backcountry_booter | 0.48 | 30  | 600 
-| rodeo_540 | Rodeo 540 | rodeo | 540 | 70 | 35 | 1 | either | switch | True | True | True | 1.15 | 1.47 | pillow | 0.48 | 30  | 492 
-| rodeo_720 | Rodeo 720 | rodeo | 720 | 70 | 35 | 1 | either | regular | True | True | False | 1.15 | 1.61 | pillow | 0.48 | 30  | 546 
-| rodeo_900 | Rodeo 900 | rodeo | 900 | 70 | 35 | 1 | either | switch | True | True | True | 1.15 | 1.75 | backcountry_booter | 0.48 | 30  | 600 
-| switch_rodeo_540 | Switch Rodeo 540 | rodeo | 540 | 70 | 35 | 1 | switch | regular | True | True | False | 1.15 | 1.47 | pillow | 0.48 | 30  | 492 
-| flatspin_360 | Flatspin 360 | flatspin | 360 | 20 | 85 | 0 | either | regular | True | True | False | 1.15 | 0.98 | pillow | 0.6 | 25  | 258 
-| flatspin_540 | Flatspin 540 | flatspin | 540 | 20 | 85 | 0 | either | switch | True | True | True | 1.15 | 1.12 | pillow | 0.6 | 25  | 312 
-| flatspin_720 | Flatspin 720 | flatspin | 720 | 20 | 85 | 0 | either | regular | True | True | False | 1.15 | 1.26 | backcountry_booter | 0.6 | 25  | 366 
-| underflip_540 | Underflip 540 | underflip | 540 | 80 | 10 | 1 | either | switch | True | True | True | 1.15 | 1.47 | backcountry_booter | 0.55 | 30  | 492 
-| underflip_720 | Underflip 720 | underflip | 720 | 80 | 10 | 1 | either | regular | True | True | False | 1.15 | 1.61 | backcountry_booter | 0.55 | 30  | 546 
-| backflip | Backflip | pure_flip | 0 | 90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.1 | cliff_drop | 0.5 | 30  | 300 
-| laid_out_backflip | Laid-out Backflip | pure_flip | 0 | 90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.4 | cliff_drop | 0.85 | 30  | 420 
-| double_backflip | Double Backflip | pure_flip | 0 | 90 | 0 | 2 | either | regular | True | True | False | 1.0 | 1.9 | cliff_drop | 0.4 | 30  | 650 
-| frontflip | Frontflip | pure_flip | 0 | -90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.1 | cliff_drop | 0.5 | 30  | 320 
-| superman_frontflip | Superman Frontflip | pure_flip | 0 | -90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.5 | cliff_drop | 0.8 | 30  | 480 
-| lincoln_loop | Lincoln Loop | pure_flip | 0 | 0 | 90 | 1 | either | regular | True | True | False | 1.0 | 1.1 | cliff_drop | 0.55 | 30  | 340 
-| shifty | Shifty | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.5 | roller | 1.0 | 20  | 60 
-| spread_eagle | Spread Eagle | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.6 | roller | 1.0 | 20  | 70 
-| daffy | Daffy | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.6 | roller | 1.0 | 20  | 70 
-| screamin_seamen | Screamin' Seamen | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.8 | roller | 1.0 | 20  | 110 
-| hand_drag | Hand Drag | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.4 | pillow | 1.0 | 20  | 50 
-| nose_butter | Nose Butter | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.0 | roller | 1.0 | 0  | 40 
-| tail_butter | Tail Butter | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.0 | roller | 1.0 | 0  | 40 
+| id | name | category | yaw | pitch | roll | inv | takeoff | landing | switch takeoff | can land switch | lands switch (listed takeoff) | unnatural x | min air (s) | feature | tuck inertia | spot % | base score | photo | video |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| flat_180 | 180 | flat_spin | 180 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 0.69 | wind_lip | 0.54 | 25  | 123 — | [video](https://www.youtube.com/watch?v=bazzKY9QiRI) |
+| flat_360 | 360 | flat_spin | 360 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 0.83 | wind_lip | 0.53 | 25  | 186 — | [2:56](https://www.youtube.com/watch?v=HGquG0cQA5E&t=176) |
+| flat_540 | 540 | flat_spin | 540 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 0.97 | wind_lip | 0.52 | 25  | 249 — | [5:30](https://www.youtube.com/watch?v=hQdXUw0_hkM&t=330) |
+| flat_720 | 720 | flat_spin | 720 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 1.11 | backcountry_booter | 0.51 | 25  | 312 — | [6:21](https://www.youtube.com/watch?v=hQdXUw0_hkM&t=381) |
+| flat_900 | 900 | flat_spin | 900 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 1.25 | backcountry_booter | 0.5 | 25  | 375 — | [4:26](https://www.youtube.com/watch?v=WJpwutIphVc&t=266) |
+| flat_1080 | 1080 | flat_spin | 1080 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 1.39 | backcountry_booter | 0.49 | 25  | 438 — | [5:25](https://www.youtube.com/watch?v=WJpwutIphVc&t=325) |
+| flat_1260 | 1260 | flat_spin | 1260 | 0 | 0 | 0 | either | switch | True | True | True | 1.15 | 1.53 | cliff_drop | 0.48 | 25  | 501 — | — |
+| flat_1440 | 1440 | flat_spin | 1440 | 0 | 0 | 0 | either | regular | True | True | False | 1.15 | 1.67 | cliff_drop | 0.47 | 25  | 564 — | — |
+| cork_540 | Cork 540 | cork | 540 | 45 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.12 | pillow | 0.5 | 25  | 312 [cork.jpg](../references/tricks/rotations/cork.jpg) | [video](https://www.youtube.com/watch?v=kMIQ7T-FVyM) |
+| cork_720 | Cork 720 | cork | 720 | 45 | 15 | 0 | either | regular | True | True | False | 1.15 | 1.26 | pillow | 0.5 | 25  | 366 [cork.jpg](../references/tricks/rotations/cork.jpg) | [video](https://www.youtube.com/watch?v=QlQXjr3LHtE) |
+| cork_900 | Cork 900 | cork | 900 | 45 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.4 | backcountry_booter | 0.5 | 25  | 420 [cork.jpg](../references/tricks/rotations/cork.jpg) | [video](https://www.youtube.com/watch?v=ux6fuODAFCc) |
+| cork_1080 | Cork 1080 | cork | 1080 | 45 | 15 | 0 | either | regular | True | True | False | 1.15 | 1.54 | backcountry_booter | 0.5 | 25  | 474 [cork.jpg](../references/tricks/rotations/cork.jpg) | [video](https://www.youtube.com/watch?v=O_SCLkiNzUw) |
+| double_cork_1080 | Double Cork 1080 | double_cork | 1080 | 50 | 20 | 2 | either | regular | True | True | False | 1.15 | 2.24 | cliff_drop | 0.45 | 30  | 834 [double_cork.jpg](../references/tricks/rotations/double_cork.jpg) | [video](https://www.youtube.com/watch?v=LfZNaRJG4Nk) |
+| double_cork_1260 | Double Cork 1260 | double_cork | 1260 | 50 | 20 | 2 | either | switch | True | True | True | 1.15 | 2.38 | cliff_drop | 0.45 | 30  | 888 [double_cork.jpg](../references/tricks/rotations/double_cork.jpg) | [video](https://www.youtube.com/watch?v=jf-SEZcBvkU) |
+| double_cork_1440 | Double Cork 1440 | double_cork | 1440 | 50 | 20 | 2 | either | regular | True | True | False | 1.15 | 2.52 | cliff_drop | 0.45 | 30  | 942 [double_cork.jpg](../references/tricks/rotations/double_cork.jpg) | [video](https://www.youtube.com/watch?v=uX_uaHHTu3A) |
+| switch_double_cork_1080 | Switch Double Cork 1080 | double_cork | 1080 | 50 | 20 | 2 | switch | switch | True | True | True | 1.15 | 2.24 | cliff_drop | 0.45 | 30  | 834 [double_cork.jpg](../references/tricks/rotations/double_cork.jpg) | [video](https://www.youtube.com/watch?v=xGFwMtnm7NY) |
+| switch_double_cork_1260 | Switch Double Cork 1260 | double_cork | 1260 | 50 | 20 | 2 | switch | regular | True | True | False | 1.15 | 2.38 | cliff_drop | 0.45 | 30  | 888 [double_cork.jpg](../references/tricks/rotations/double_cork.jpg) | [video](https://www.youtube.com/watch?v=cMGWRNx1ZUQ) |
+| triple_cork_1440 | Triple Cork 1440 | triple_cork | 1440 | 50 | 20 | 3 | either | regular | True | True | False | 1.15 | 2.87 | cliff_drop | 0.4 | 30  | 1122 — | [video](https://www.youtube.com/watch?v=KDgwOuzJtjo) |
+| triple_cork_1620 | Triple Cork 1620 | triple_cork | 1620 | 50 | 20 | 3 | either | switch | True | True | True | 1.15 | 3.01 | cliff_drop | 0.4 | 30  | 1176 — | [video](https://www.youtube.com/watch?v=vozZQ6K2ul8) |
+| bio_540 | Bio 540 | bio | 540 | -40 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.12 | pillow | 0.5 | 25  | 312 — | [video](https://www.youtube.com/watch?v=UHQYfeymWl4) |
+| bio_720 | Bio 720 | bio | 720 | -40 | 15 | 0 | either | regular | True | True | False | 1.15 | 1.26 | pillow | 0.5 | 25  | 366 — | [video](https://www.youtube.com/watch?v=4_T3g1UsV3w) |
+| bio_900 | Bio 900 | bio | 900 | -40 | 15 | 0 | either | switch | True | True | True | 1.15 | 1.4 | backcountry_booter | 0.5 | 25  | 420 — | [video](https://www.youtube.com/watch?v=eJWrEVtXdN4) |
+| misty_540 | Misty 540 | misty | 540 | -60 | 20 | 1 | either | switch | True | True | True | 1.15 | 1.47 | pillow | 0.48 | 30  | 492 [misty.jpg](../references/tricks/rotations/misty.jpg) | [video](https://www.youtube.com/watch?v=hCwIQiRjXvo) |
+| misty_720 | Misty 720 | misty | 720 | -60 | 20 | 1 | either | regular | True | True | False | 1.15 | 1.61 | pillow | 0.48 | 30  | 546 [misty.jpg](../references/tricks/rotations/misty.jpg) | [video](https://www.youtube.com/watch?v=xM2-OGDnIQs) |
+| misty_900 | Misty 900 | misty | 900 | -60 | 20 | 1 | either | switch | True | True | True | 1.15 | 1.75 | backcountry_booter | 0.48 | 30  | 600 [misty.jpg](../references/tricks/rotations/misty.jpg) | [video](https://www.youtube.com/watch?v=fBhs0A2xUE8) |
+| rodeo_540 | Rodeo 540 | rodeo | 540 | 70 | 35 | 1 | either | switch | True | True | True | 1.15 | 1.47 | pillow | 0.48 | 30  | 492 [rodeo.jpg](../references/tricks/rotations/rodeo.jpg) | [10:21](https://www.youtube.com/watch?v=58QWRqlZLso&t=621) |
+| rodeo_720 | Rodeo 720 | rodeo | 720 | 70 | 35 | 1 | either | regular | True | True | False | 1.15 | 1.61 | pillow | 0.48 | 30  | 546 [rodeo.jpg](../references/tricks/rotations/rodeo.jpg) | — |
+| rodeo_900 | Rodeo 900 | rodeo | 900 | 70 | 35 | 1 | either | switch | True | True | True | 1.15 | 1.75 | backcountry_booter | 0.48 | 30  | 600 [rodeo.jpg](../references/tricks/rotations/rodeo.jpg) | — |
+| switch_rodeo_540 | Switch Rodeo 540 | rodeo | 540 | 70 | 35 | 1 | switch | regular | True | True | False | 1.15 | 1.47 | pillow | 0.48 | 30  | 492 [rodeo.jpg](../references/tricks/rotations/rodeo.jpg) | [video](https://www.youtube.com/watch?v=oKbALJh4mxI) |
+| flatspin_360 | Flatspin 360 | flatspin | 360 | 20 | 85 | 0 | either | regular | True | True | False | 1.15 | 0.98 | pillow | 0.6 | 25  | 258 [flatspin.jpg](../references/tricks/rotations/flatspin.jpg) | [video](https://www.youtube.com/watch?v=sGnRUkBalgg) |
+| flatspin_540 | Flatspin 540 | flatspin | 540 | 20 | 85 | 0 | either | switch | True | True | True | 1.15 | 1.12 | pillow | 0.6 | 25  | 312 [flatspin.jpg](../references/tricks/rotations/flatspin.jpg) | [video](https://www.youtube.com/watch?v=ZjQrEsel5Rk) |
+| flatspin_720 | Flatspin 720 | flatspin | 720 | 20 | 85 | 0 | either | regular | True | True | False | 1.15 | 1.26 | backcountry_booter | 0.6 | 25  | 366 [flatspin.jpg](../references/tricks/rotations/flatspin.jpg) | — |
+| underflip_540 | Underflip 540 | underflip | 540 | 80 | 10 | 1 | either | switch | True | True | True | 1.15 | 1.47 | backcountry_booter | 0.55 | 30  | 492 [underflip.jpg](../references/tricks/rotations/underflip.jpg) | [3:00](https://www.youtube.com/watch?v=1EjjASbo39o&t=180) |
+| underflip_720 | Underflip 720 | underflip | 720 | 80 | 10 | 1 | either | regular | True | True | False | 1.15 | 1.61 | backcountry_booter | 0.55 | 30  | 546 [underflip.jpg](../references/tricks/rotations/underflip.jpg) | [video](https://www.youtube.com/watch?v=ssCiP_uvxTQ) |
+| backflip | Backflip | pure_flip | 0 | 90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.1 | cliff_drop | 0.5 | 30  | 300 [backflip.jpg](../references/tricks/rotations/backflip.jpg) | [video](https://www.youtube.com/watch?v=EU6JJImhm90) |
+| laid_out_backflip | Laid-out Backflip | pure_flip | 0 | 90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.4 | cliff_drop | 0.85 | 30  | 420 — | [1:04](https://www.youtube.com/watch?v=MyjryWblezs&t=64) |
+| double_backflip | Double Backflip | pure_flip | 0 | 90 | 0 | 2 | either | regular | True | True | False | 1.0 | 1.9 | cliff_drop | 0.4 | 30  | 650 — | [video](https://www.youtube.com/watch?v=R1mbnRncMWo) |
+| frontflip | Frontflip | pure_flip | 0 | -90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.1 | cliff_drop | 0.5 | 30  | 320 [frontflip.jpg](../references/tricks/rotations/frontflip.jpg) | [video](https://www.youtube.com/watch?v=1cuE1oU8Yqo) |
+| superman_frontflip | Superman Frontflip | pure_flip | 0 | -90 | 0 | 1 | either | regular | True | True | False | 1.0 | 1.5 | cliff_drop | 0.8 | 30  | 480 [superman_frontflip.jpg](../references/tricks/rotations/superman_frontflip.jpg) | [video](https://www.youtube.com/watch?v=J_wo32Msnwc) |
+| lincoln_loop | Lincoln Loop | pure_flip | 0 | 0 | 90 | 1 | either | regular | True | True | False | 1.0 | 1.1 | cliff_drop | 0.55 | 30  | 340 — | [video](https://www.youtube.com/watch?v=hnZwt9lbvcM) |
+| shifty | Shifty | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.5 | roller | 1.0 | 20  | 60 [shifty.jpg](../references/tricks/rotations/shifty.jpg) | [1:13](https://www.youtube.com/watch?v=-GQoLkXfG-c&t=73) |
+| spread_eagle | Spread Eagle | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.6 | roller | 1.0 | 20  | 70 [spread_eagle.jpg](../references/tricks/rotations/spread_eagle.jpg) | [1:31](https://www.youtube.com/watch?v=9D_D5h-XzxM&t=91) |
+| daffy | Daffy | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.6 | roller | 1.0 | 20  | 70 — | [3:47](https://www.youtube.com/watch?v=9D_D5h-XzxM&t=227) |
+| screamin_seamen | Screamin' Seamen | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.8 | roller | 1.0 | 20  | 110 [screamin_seamen.jpg](../references/tricks/grabs/screamin_seamen.jpg) | [video](https://www.youtube.com/watch?v=yw_Uoa4ksO8) |
+| hand_drag | Hand Drag | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.4 | pillow | 1.0 | 20  | 50 [hand_drag.jpg](../references/tricks/rotations/hand_drag.jpg) | [video](https://www.youtube.com/watch?v=It93RBp8SIQ) |
+| nose_butter | Nose Butter | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.0 | roller | 1.0 | 0  | 40 [nose_butter.jpg](../references/tricks/rotations/nose_butter.jpg) | [video](https://www.youtube.com/watch?v=YC4_bzjIFoE) |
+| tail_butter | Tail Butter | butter_or_style | 0 | 0 | 0 | 0 | either | regular | True | True | False | 1.0 | 0.0 | roller | 1.0 | 0  | 40 — | [video](https://www.youtube.com/watch?v=vBJk0TA4roI) |
 
 ### Rotation details
 
@@ -142,31 +223,31 @@ Machine-readable twin: ski-tricks-database.json (import into the game as data/tr
 
 ## 2. Grabs (23)
 
-| id | name | hand | target ski | grab zone | reach path | ski geometry | tuck | diff | style x | verification |
-|---|---|---|---|---|---|---|---|---|---|---|
-| safety | Safety | same_side | same_side | under_boot_outside_edge | outside, down beside the boot | parallel | 0.9 | 1 | 1.0 | verified |
-| mute | Mute | cross_hand | opposite_side | in_front_of_binding | around the outside of the knees (not between the legs) | crossed_x | 0.85 | 2 | 1.15 | verified |
-| high_mute | High Mute (Nose Mute) | cross_hand | opposite_side | in_front_of_binding | around the outside of the knees, hand slid forward toward the tip | crossed_x | 0.9 | 3 | 1.25 | verified (as 'nose mute') |
-| japan | Japan (Japan Air) | cross_hand | opposite_side | under_boot_inside_edge | behind/under the same-side knee, reaching back | tweaked_lateral | 0.8 | 2 | 1.2 | verified |
-| tail | Tail | same_side | same_side | tail | behind the body to the tail | tails_pulled_high | 0.9 | 2 | 1.15 | verified |
-| lead_tail | Lead Tail (Leading Tail) | lead | same_side | tail | behind the body with the arm leading the spin | tails_pulled_high | 0.9 | 4 | 1.35 | verified |
-| nose | Nose | same_side | same_side | tip | in front, bending forward toward the tips | parallel | 1.0 | 2 | 1.1 | verified |
-| blunt | Blunt (True Tail) | same_side | same_side | tail | behind the body to the very end of the tail | tails_pulled_high | 0.9 | 3 | 1.3 | verified; crossed-vs-uncrossed naming disputed |
-| nose_blunt | Nose Blunt (True Nose) | same_side | same_side | tip | in front to the very end of the tip | parallel | 1.0 | 3 | 1.3 | partially verified (Quizlet lists 'True Nose'; 'nose blunt' naming not confirmed by a second source) |
-| truck_driver | Truck Driver | both | both | in_front_of_binding | both hands outside, in front of the toe pieces | parallel | 1.05 | 3 | 1.3 | verified |
-| octograb | Octograb | both | both | tip | one hand forward toward a tip, the other back toward a tail, skis crossed | crossed_x | 0.9 | 5 | 1.5 | verified as front-of-one + tail-of-other; edge details vary |
-| critical | Critical | cross_hand | opposite_side | inside_edge | across the body to the inside edge in front of the binding | parallel | 0.9 | 2 | 1.15 | verified |
-| cuban | Cuban | cross_hand | opposite_side | tail | behind, reaching past own ski to the very end of the opposite ski's tail | parallel | 0.95 | 4 | 1.4 | verified |
-| bow_and_arrow | Bow & Arrow | both | both | in_front_of_binding | both hands outside on own skis; one leg pulled in, the other extended | tweaked_lateral | 1.0 | 5 | 1.5 | verified |
-| stale | Stale (Stalefish) | cross_hand | opposite_side | tail | behind, reaching past own ski to the back of the opposite ski | parallel | 0.95 | 4 | 1.35 | verified |
-| seatbelt | Seatbelt | cross_hand | opposite_side | behind_binding | around and over the other leg | tweaked_lateral | 0.85 | 5 | 1.45 | verified |
-| screamin_seamen | Screamin' Seamen (crossed-ski position) | none | both | none | no hand grab; legs cross | crossed_x | 1.0 | 3 | 1.2 | verified as a position, not a grab |
-| rocket_air | Rocket Air (Double Nose) | both | both | tip | both hands forward to the tips | parallel | 1.1 | 3 | 1.35 | partially verified ('double nose' verified; 'rocket air' as its name from Quizlet only) |
-| crossed_safety | Crossed Safety (Phil grab) | same_side | same_side | under_boot_outside_edge | outside, beside the boot, with skis crossed | crossed_x | 0.85 | 2 | 1.1 | partially verified (single source) |
-| double_safety | Double Safety | both | both | under_boot_outside_edge | both hands outside beside the boots | parallel | 0.75 | 2 | 1.2 | verified |
-| tail_to_safety | Tail-to-Safety (combo) | both | both | tail | one hand back to the tail, the other beside the boot | parallel | 0.85 | 4 | 1.4 | composed from verified tail + safety; combo name not source-verified |
-| christ_air | Christ Air (Double Tail) | both | both | tail | both hands behind to the tails | tails_pulled_high | 1.0 | 4 | 1.45 | verified |
-| japical | Japical (Double Japan / Double Critical) | both | opposite_side | inside_edge | Japan hand behind, second hand across to the inside edge | tweaked_lateral | 0.8 | 4 | 1.45 | verified |
+| id | name | hand | target ski | grab zone | reach path | ski geometry | tuck | diff | style x | verification | photo | video |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| safety | Safety | same_side | same_side | under_boot_outside_edge | outside, down beside the boot | parallel | 0.9 | 1 | 1.0 | verified | [safety.png](../references/tricks/grabs/safety.png) | [0:12](https://www.youtube.com/watch?v=0pGgOg6PHYs&t=12) |
+| mute | Mute | cross_hand | opposite_side | in_front_of_binding | around the outside of the knees (not between the legs) | crossed_x | 0.85 | 2 | 1.15 | verified | [mute.jpg](../references/tricks/grabs/mute.jpg) | [1:01](https://www.youtube.com/watch?v=0pGgOg6PHYs&t=61) |
+| high_mute | High Mute (Nose Mute) | cross_hand | opposite_side | in_front_of_binding | around the outside of the knees, hand slid forward toward the tip | crossed_x | 0.9 | 3 | 1.25 | verified (as 'nose mute') | — | — |
+| japan | Japan (Japan Air) | cross_hand | opposite_side | under_boot_inside_edge | behind/under the same-side knee, reaching back | tweaked_lateral | 0.8 | 2 | 1.2 | verified | [japan.png](../references/tricks/grabs/japan.png) | [5:14](https://www.youtube.com/watch?v=wWgCIEpE0Ug&t=314) |
+| tail | Tail | same_side | same_side | tail | behind the body to the tail | tails_pulled_high | 0.9 | 2 | 1.15 | verified | [tail.jpg](../references/tricks/grabs/tail.jpg) | [6:23](https://www.youtube.com/watch?v=wWgCIEpE0Ug&t=383) |
+| lead_tail | Lead Tail (Leading Tail) | lead | same_side | tail | behind the body with the arm leading the spin | tails_pulled_high | 0.9 | 4 | 1.35 | verified | — | [1:23](https://www.youtube.com/watch?v=UQCnygRU01c&t=83) |
+| nose | Nose | same_side | same_side | tip | in front, bending forward toward the tips | parallel | 1.0 | 2 | 1.1 | verified | [nose.jpg](../references/tricks/grabs/nose.jpg) | [3:12](https://www.youtube.com/watch?v=65P4FN9pP_Q&t=192) |
+| blunt | Blunt (True Tail) | same_side | same_side | tail | behind the body to the very end of the tail | tails_pulled_high | 0.9 | 3 | 1.3 | verified; crossed-vs-uncrossed naming disputed | [blunt.jpg](../references/tricks/grabs/blunt.jpg) | [3:17](https://www.youtube.com/watch?v=f3xF7Msx4qw&t=197) |
+| nose_blunt | Nose Blunt (True Nose) | same_side | same_side | tip | in front to the very end of the tip | parallel | 1.0 | 3 | 1.3 | partially verified (Quizlet lists 'True Nose'; 'nose blunt' naming not confirmed by a second source) | — | [2:22](https://www.youtube.com/watch?v=UQCnygRU01c&t=142) |
+| truck_driver | Truck Driver | both | both | in_front_of_binding | both hands outside, in front of the toe pieces | parallel | 1.05 | 3 | 1.3 | verified | [truck_driver.jpg](../references/tricks/grabs/truck_driver.jpg) | [7:30](https://www.youtube.com/watch?v=wWgCIEpE0Ug&t=450) |
+| octograb | Octograb | both | both | tip | one hand forward toward a tip, the other back toward a tail, skis crossed | crossed_x | 0.9 | 5 | 1.5 | verified as front-of-one + tail-of-other; edge details vary | [octograb.png](../references/tricks/grabs/octograb.png) | [1:30](https://www.youtube.com/watch?v=0zoWPZ3fBlM&t=90) |
+| critical | Critical | cross_hand | opposite_side | inside_edge | across the body to the inside edge in front of the binding | parallel | 0.9 | 2 | 1.15 | verified | [critical.jpg](../references/tricks/grabs/critical.jpg) | [2:40](https://www.youtube.com/watch?v=-KjVFYtCOn8&t=160) |
+| cuban | Cuban | cross_hand | opposite_side | tail | behind, reaching past own ski to the very end of the opposite ski's tail | parallel | 0.95 | 4 | 1.4 | verified | [cuban.jpg](../references/tricks/grabs/cuban.jpg) | [0:40](https://www.youtube.com/watch?v=FwUQnOILWE4&t=40) |
+| bow_and_arrow | Bow & Arrow | both | both | in_front_of_binding | both hands outside on own skis; one leg pulled in, the other extended | tweaked_lateral | 1.0 | 5 | 1.5 | verified | [bow_and_arrow.jpg](../references/tricks/grabs/bow_and_arrow.jpg) | [0:40](https://www.youtube.com/watch?v=FVZoGFB7aVM&t=40) |
+| stale | Stale (Stalefish) | cross_hand | opposite_side | tail | behind, reaching past own ski to the back of the opposite ski | parallel | 0.95 | 4 | 1.35 | verified | [stale.jpg](../references/tricks/grabs/stale.jpg) | [0:24](https://www.youtube.com/watch?v=FwUQnOILWE4&t=24) |
+| seatbelt | Seatbelt | cross_hand | opposite_side | behind_binding | around and over the other leg | tweaked_lateral | 0.85 | 5 | 1.45 | verified | [seatbelt.jpg](../references/tricks/grabs/seatbelt.jpg) | [5:20](https://www.youtube.com/watch?v=UQCnygRU01c&t=320) |
+| screamin_seamen | Screamin' Seamen (crossed-ski position) | none | both | none | no hand grab; legs cross | crossed_x | 1.0 | 3 | 1.2 | verified as a position, not a grab | [screamin_seamen.jpg](../references/tricks/grabs/screamin_seamen.jpg) | [video](https://www.youtube.com/watch?v=yw_Uoa4ksO8) |
+| rocket_air | Rocket Air (Double Nose) | both | both | tip | both hands forward to the tips | parallel | 1.1 | 3 | 1.35 | partially verified ('double nose' verified; 'rocket air' as its name from Quizlet only) | [rocket_air.png](../references/tricks/grabs/rocket_air.png) | [0:40](https://www.youtube.com/watch?v=f3xF7Msx4qw&t=40) |
+| crossed_safety | Crossed Safety (Phil grab) | same_side | same_side | under_boot_outside_edge | outside, beside the boot, with skis crossed | crossed_x | 0.85 | 2 | 1.1 | partially verified (single source) | — | — |
+| double_safety | Double Safety | both | both | under_boot_outside_edge | both hands outside beside the boots | parallel | 0.75 | 2 | 1.2 | verified | [double_safety.jpg](../references/tricks/grabs/double_safety.jpg) | [0:16](https://www.youtube.com/watch?v=FVZoGFB7aVM&t=16) |
+| tail_to_safety | Tail-to-Safety (combo) | both | both | tail | one hand back to the tail, the other beside the boot | parallel | 0.85 | 4 | 1.4 | composed from verified tail + safety; combo name not source-verified | — | [7:55](https://www.youtube.com/watch?v=Qg3UjMkC7Yw&t=475) |
+| christ_air | Christ Air (Double Tail) | both | both | tail | both hands behind to the tails | tails_pulled_high | 1.0 | 4 | 1.45 | verified | [christ_air.jpg](../references/tricks/grabs/christ_air.jpg) | [0:56](https://www.youtube.com/watch?v=FwUQnOILWE4&t=56) |
+| japical | Japical (Double Japan / Double Critical) | both | opposite_side | inside_edge | Japan hand behind, second hand across to the inside edge | tweaked_lateral | 0.8 | 4 | 1.45 | verified | [japical.png](../references/tricks/grabs/japical.png) | [3:00](https://www.youtube.com/watch?v=UQCnygRU01c&t=180) |
 
 ### Grab details
 
@@ -303,6 +384,21 @@ Machine-readable twin: ski-tricks-database.json (import into the game as data/tr
   "tuning_note": "Physics/scoring numbers are JAPOW starting defaults for the F5 debug menu, not measured values."
 }
 ~~~
+
+## Stylish Backcountry & Deep Powder Reference Clips
+
+Style, powder and jump references for JAPOW's feel and look. All checked live with YouTube oEmbed on 19 Dec 2026.
+
+| clip | channel | why it's a reference |
+|---|---|---|
+| [SAMMY CARLSON \|\| KAMASE](https://www.youtube.com/watch?v=hjaqXq4txBE) | Sammy Carlson | Sammy Carlson linking pillow zones and knife-edge spines in Japan, BC and Alaska; good reference for pillow-to-pillow flow and controlled landings. |
+| [Japan's Deepest Powder: Skiing Through Endless Storms](https://www.youtube.com/watch?v=8bV9xAp-V-4) | Teton Gravity Research | Maggie Voisin, Teal Harle and Nick McNutt skiing Japan on the deepest storm days of the season; reference for bottomless blower snow and face shots. |
+| [LO & BEHOLD \| Henrik Harlaut](https://www.youtube.com/watch?v=Hn21UDVOk3E) | Monster Energy | Harlaut's self-produced group project; reference for loose, butter-heavy, slow-spin style over technical perfection. |
+| [Candide Thovex - A bit of skiing](https://www.youtube.com/watch?v=75uL12ZJTxc) | Candide Thovex | Candide's home-run laps filmed by Aziz Benkrich; reference for playful, effortless line choice and fluid speed through terrain. |
+| [Keep Your Tips Up \| Sean Pettit Full Backcountry Part](https://www.youtube.com/watch?v=WDRGBpLrzEA) | Red Bull | Sean Pettit's 2016 backcountry part built on big lines; reference for committing to big natural features and stomping large airs. |
+| [Tanner Hall - Exclusive Poor Boyz Productions Edit (2009)](https://www.youtube.com/watch?v=rHf2hfGXSIw) | Poor Boyz Productions | Tanner Hall filmed by Poor Boyz on the RED camera at Snow Park NZ; reference for the classic PBP freeski-film look and big, stylish airs. |
+| [THIS IS HOME - A Film By The Faction Collective - Full Movie](https://www.youtube.com/watch?v=E3zFEhrcAvU) | The Faction Collective | Faction Collective crew skiing their home mountains across Europe and the US; reference for big-mountain freeride lines and ski-film camera work. |
+| [Eye Trip (2010) - Full Ski Movie](https://www.youtube.com/watch?v=yClSokmYYgk) | Level 1 | Level 1's 2010 film with Tom Wallisch, Phil Casabon, Henrik Harlaut and others; reference for creative freestyle in natural terrain. |
 
 ## Sources
 
