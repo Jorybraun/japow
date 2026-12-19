@@ -204,3 +204,15 @@ Reference photos of grabs and rotations are in `references/tricks/grabs/` and `r
 - **Core mood: serenity.** JAPOW is quiet, unhurried, and meditative—never a frantic downhill race. No countdown timers, no slalom gates, no arcade speed-rush HUD, no screaming announcer energy.
 - **What the silence feels like:** Muffled deep-snow quiet, soft wind through pale Hokkaido birch trees, the rhythmic scrape of climbing skins on a ridge, standing still at the top watching snow fall over a quiet Japanese mountain village in the valley below, then dropping in on your own time and floating through bottomless powder.
 - **Explicit anti-reference (what JAPOW is NOT):** [This downhill snowboarding browser racer](https://x.com/MatejKnopp/status/2134039314384183361) (quoting `@Leo_Elory`'s downhill racer). Do **not** build a twitchy downhill race or a sterile arcade park run. Flow, solitude, powder float, and calm style always beat speed-running.
+
+
+## GPU Snow Particle Physics & Fluid Porpoise Mechanics (NVIDIA T4)
+
+- **Fluid, never a solid floor:** Model deep Hokkaido powder as a fluid layer (1.0–1.5 m of cold-smoke snow over a firmer base). Skis must **sink** into the snow depth based on speed and weight, build cushioned sideways resistance when banking into a turn, and **spring-pop back up ("porpoise")** into weightless float as the player unweights into the next turn.
+- **Two-tier GPU snow particle simulation (compute shaders on the T4):**
+  1. **Physical snow chunks & sluff (50k–150k GPU particles):** Spawned directly from ski edges proportional to `edgeAngle × speed × snowDepth`. Real mass, gravity arc, aerodynamic drag, curl-noise wind turbulence, and terrain collision so displaced snow cascades downhill as real sluff and settles back onto the slope.
+  2. **Volumetric cold-smoke plumes:** Dense, self-shadowed blower clouds that explode off the ski tips, swallow the skier's chest and goggles, linger in the birch trees for seconds, and briefly **white-room the camera lens** with snow flecks on deep turns.
+- **Real 3D heightfield trenching + raised berms (never 2D decals):** Boots punch real 3D post-holes during bootpacking, and skis carve waist-deep 3D trenches while pushing displaced snow upward into soft raised berms along the outside of every S-turn. Crossing old tracks or skin tracks must be felt in the physics.
+- **6 live debug sliders (Phase 1):** Expose `snowDepth`, `planingLift`, `sinkDamping`, `lateralDrag`, `turnRebound`, and `tipDiveThreshold` in the live debug menu so the exact porpoise bounce can be tuned live with an Xbox controller and saved with Copy Values.
+- **Earn the drop-in:** Never jump-cut from bootpacking/touring into skiing. Give topping out a quiet 2-second beat—clicking into bindings with wind blowing cold smoke across the tips overlooking the Hokkaido valley—before pushing off.
+- **Second explicit anti-reference (flat decal snow):** [This Bridger Bowl bootpack/ski clip](https://x.com/JeffHurray/status/2134158934625681650). Do **not** let the skier slide on top of a hard plane, stamp flat 2D grey track decals, emit faint disappearing mist puffs, or jump-cut the clip-in.
