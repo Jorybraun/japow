@@ -41,3 +41,10 @@ Flat white snow, an empty blue gradient sky, tiny flat puffs, a rigid skier, a l
 1. Take screenshots of: the title card, the test slope, a powder turn with spray, a birch-glade face-shot, a trick in the air, a landing, touring with skins, turbo on, a view down to the village.
 2. Look at each one at full size. Fix anything misaligned, clipped, low contrast or unfinished, and anything that looks digital instead of like film.
 3. Put the final screenshots in the pull request description, next to the reference frames.
+
+
+## Mood & Anti-Reference: Serenity, Not a Race
+
+- **Core mood: serenity.** JAPOW is quiet, unhurried, and meditative—never a frantic downhill race. No countdown timers, no slalom gates, no arcade speed-rush HUD, no screaming announcer energy.
+- **What the silence feels like:** Muffled deep-snow quiet, soft wind through pale Hokkaido birch trees, the rhythmic scrape of climbing skins on a ridge, standing still at the top watching snow fall over a quiet Japanese mountain village in the valley below, then dropping in on your own time and floating through bottomless powder.
+- **Explicit anti-reference (what JAPOW is NOT):** [This downhill snowboarding browser racer](https://x.com/MatejKnopp/status/2134039314384183361) (quoting `@Leo_Elory`'s downhill racer). Do **not** build a twitchy downhill race or a sterile arcade park run. Flow, solitude, powder float, and calm style always beat speed-running.

@@ -197,3 +197,10 @@ Reference photos of grabs and rotations are in `references/tricks/grabs/` and `r
 - What isn't working yet
 - What you need from me (references, ski clips to slice, a pick between prototypes, a feel decision)
 - Updated `BIBLE.md` and decision log
+
+
+## Mood & Anti-Reference: Serenity, Not a Race
+
+- **Core mood: serenity.** JAPOW is quiet, unhurried, and meditative—never a frantic downhill race. No countdown timers, no slalom gates, no arcade speed-rush HUD, no screaming announcer energy.
+- **What the silence feels like:** Muffled deep-snow quiet, soft wind through pale Hokkaido birch trees, the rhythmic scrape of climbing skins on a ridge, standing still at the top watching snow fall over a quiet Japanese mountain village in the valley below, then dropping in on your own time and floating through bottomless powder.
+- **Explicit anti-reference (what JAPOW is NOT):** [This downhill snowboarding browser racer](https://x.com/MatejKnopp/status/2134039314384183361) (quoting `@Leo_Elory`'s downhill racer). Do **not** build a twitchy downhill race or a sterile arcade park run. Flow, solitude, powder float, and calm style always beat speed-running.
