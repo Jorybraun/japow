@@ -1,0 +1,145 @@
+# Devin prompt: JAPOW, a Japan backcountry ski-film game
+
+Paste everything below this line into Devin.
+
+---
+
+You are building **JAPOW**, a native 3D game for **Windows PC and Xbox**, built with Devin on a **Windows VM with an NVIDIA T4 GPU** using Devin's **XBOX Development** plugin. It is EA Skate's expressive, physics-driven, skill-based feel, set in Japanese backcountry powder, in the big-mountain scope of *Steep*, made to feel like a real ski film from Poor Boyz Productions or Matchstick Productions, with Warren Miller's sense of scale. The player scouts a mountain, skins or drops into a zone, skis deep powder, throws real backcountry tricks, films the line, and cuts the footage into a ski-film segment.
+
+I don't know how to build games. I do know what this should feel like. Treat my descriptions below as the vision, translate them into proper game-dev terms where needed, and keep my idea intact.
+
+## How we work
+
+1. **Game bible.** Before anything else, create `BIBLE.md`: what this game is, the references, the core loop, art direction, controls, tuning defaults, a "what's fun" list, a decisions log, and "rules from my corrections". Read it at the start of every phase and keep it current.
+2. **Fun part first, graphics later.** The fun part is the ski feel in powder, landing real tricks, and the payoff of filming a good line. Get that playable and fun with placeholder art before any lighting or polish work. Always ask: is it fun?
+3. **References and studying real ski videos.** Ask me for reference images, YouTube/Vimeo ski-film links (EA Skate, *Steep*, PBP and MSP ski films, Japan powder edits, specific trick clips), and timestamps. Build a small helper script using `yt-dlp` and `ffmpeg` to download any clip I give you and slice each 2–4 second trick or camera shot into a 6–8 fps contact sheet in `references/tricks/` or `references/video/`. Inspect those frames visually to break down the exact takeoff pop, off-axis set, grab window, spot-the-landing phase, and knee absorption (and use open-source pose estimation on clean side-angle clips if helpful). Compare screenshots of the in-game skier side-by-side against the real frames. Teach me the graphics and game-feel terms that describe what the references do so I can be specific with you. If you have a persistent mode, use it and don't stop until the look and motion match the references I approve. Pick a visual style you can actually deliver well on Windows PC with the Xbox GDK on the NVIDIA T4 GPU VM, rather than promising photorealism you can't.
+   - **Starter reference videos (pull and slice in Phase 0):**
+     - `https://www.youtube.com/watch?v=WuBJhS5vjmY` (*Powder Skiing in Hokkaido - Japan's North Island*, Joe Dickson) — study the snow texture, birch trees, lighting, blower powder spray, turn cadence, and camera framing.
+     - `https://www.youtube.com/watch?v=xi9katdH2ZM` (*Abstract: A Freeski Exhibition | (Full Movie) 4K*, Red Bull Snow) — rich source of backcountry skiing, tricks, line choice, and real ski-film camera work; slice key trick, pillow, and camera segments into `references/tricks/` and `references/video/`.
+       - My two reference frames (birch-glade face-shot, and the village kicker from *Abstract* at 7:24) are described under "Look" below.
+   - Ask me for any extra timestamps or specific trick clips to add.
+4. **Five scrappy prototypes when unsure.** When a feel question isn't settled (ski physics, trick rotation/grab controls, camera, powder spray, film scoring), build 5 rough, deliberately different prototypes behind one switcher (keys 1 to 5), placeholder art only. First list the 10 most common ways people build that thing and make the prototypes differ from those defaults and from each other. Show me a short table: name, what's different, what to try, what to feel for. I pick. Then ask before deleting the losers.
+5. **F5 debug menu.** Build an in-game debug panel on F5 with live sliders for the tuning values: gravity, edge grip, powder drag, float, turn speed, pop force, spin/cork rotational inertia, tuck speed multiplier, spray amount, touring speed and turbo multiplier, camera distance and lag, snow depth, wind, time of day, and so on. Changes apply live. Add "copy values" and "reset" buttons so I can paste my chosen values back to you as the new defaults. It must not ship in the player build.
+6. **Save every correction.** When I correct you, fix it, and save the correction as a one-sentence rule in the right place (`BIBLE.md` rules, or a house-rules doc for that area), so I never have to repeat it.
+7. **Show, don't just tell.** I'll send screen recordings of myself playing and pointing at what I like and don't like. Turn them into a keep list and a fix list, in my words, and confirm before changing anything.
+8. **Parallel work only where it splits.** Use parallel agents for independent work such as separate prototypes or separate mountains. Don't split one feature or one bug across agents, and don't swarm everything, because that can slow things down.
+9. **Verify by running it.** Never tell me "it works". Build and launch the game on the Windows T4 GPU VM, play it with controller input, take screenshots and clips from the desktop, and show me the evidence. If something is broken, say what and why.
+10. **Every bug becomes a test.** Turn each bug you fix into a permanent automated test (a property test where it fits) so it can't come back.
+11. **Keep a decision log.** For long runs, keep `decisions.tsv`: time, phase, decision, why, evidence (screenshot, clip, commit or test), result.
+12. **Keep the code lean.** Clear module boundaries (`terrain/`, `physics/`, `tricks/`, `touring/`, `snow/`, `avalanche/`, `camera/`, `film/`, `render/`, `audio/`, `ui/`), deterministic fixed-timestep physics separate from rendering, and delete dead code and losing prototypes once decided.
+
+Stop and show me at the end of each phase below. Don't move on until I've played it or seen the evidence.
+
+
+## Devin setup: skills, plan first, parallel child sessions, playing the build, recordings
+
+This follows the devinworkshop.dev labs "Build a 3D game with several Devins in parallel" and "Build a browser game and play-test it".
+
+1. **Repo skills.** Keep repo skills in `.agents/skills/`: `design/SKILL.md` (the analog film look in "Look" below) and `play-test-game/SKILL.md` (how to run the game, play it with controller input, a debug state hook (game state readable for testing), a `?speed=0.25` slow mode for play-testing, and what recordings must show). Every session and child session follows them.
+2. **Plan first.** At the start of each phase, write or update `docs/plan.md`, post the plan, and wait for me to reply "Approved" before building that phase.
+3. **Branches.** Work on a branch named `integrate/game`.
+4. **Parallel child sessions, only where work splits cleanly.** When a phase splits into independent systems or areas (for example snow, touring, terrain, look and bots, or one mountain area each), update `docs/plan.md` to list the files and functions each part owns. Then start one child Devin session per part at the same time. Tell each child its part of `docs/plan.md`, the files it owns, the skills, and its branch (for example `system/snow`), made from `integrate/game`. Each child writes its part with automated tests (using the test framework that fits the engine chosen in Phase 0), only edits its own files, and pushes its branch. Children do not open pull requests. Wait for all children to finish, merge their branches into `integrate/game`, and wire the parts into the game loop until the project's test suite and Windows/GDK build both pass. Don't split one feature, one feel question, or one bug across children.
+5. **Let me play it.** When something is playable, launch the build on the Windows VM and tell me it is ready in the Computer viewer, so I can play it with my Xbox controller (or keyboard fallback) inside the session. Keep sending updated builds while we iterate on my feedback.
+6. **Play-test and record.** Before saying a phase is done, play-test the running build with controller input, following `play-test-game` and the Xbox plugin's `build-and-test` skill. Do not change the game state from code. Record real gameplay showing what the phase requires.
+7. **One pull request.** Open one pull request from `integrate/game` to `main` per phase (or update the existing one if I ask). Add the gameplay recording to the pull request. In the description, list each child session with its branch, show the test and bot results, describe what the recording shows, and include screenshots of the design skill's states next to the reference frames.
+
+## Platform: Windows PC and Xbox, on Devin's Windows T4 GPU VM
+
+- **Machine:** Run sessions on a **Windows** machine with the **NVIDIA T4** GPU turned on (machine picker → Windows → NVIDIA T4). Attaching a GPU doesn't install the driver, so install the NVIDIA driver if needed and run `nvidia-smi` to confirm the T4 is there before GPU work.
+- **Xbox tooling:** Use the **XBOX Development** plugin (Customize → Plugins) and its skills: `setup` (Xbox CLI, Visual Studio and the GDK), `build-and-test` (build, launch, test controller input), `troubleshoot` (controller, GPU and capture problems on VMs), and `demo-clips` (trailers and clips). Target **Windows PC with the public GDK** first. Console builds need Microsoft's GDKX through ID@Xbox, so don't claim console testing.
+- **Engine:** In Phase 0, compare Unity, Unreal, Godot and native DirectX, and recommend the engine that builds and runs most cleanly with the Xbox GDK on the Windows T4 VM and can deliver the analog film look at a steady 60 FPS. Explain the choice and wait for my approval.
+- **GPU proof:** Make sure the game renders on the T4, not a software adapter (Microsoft Basic Render Driver / WARP). Log the adapter the game uses, and report measured frame time and FPS from live gameplay, not from an exported video.
+- **Playing it yourself:** I can watch and play on the session's **Computer** viewer. It can forward a connected Xbox controller to the session (Game controllers menu). Devin should test controller input itself, and say clearly whether a real controller or a virtual/keyboard fallback was used.
+- **Captures:** Record gameplay from the Windows desktop and attach the recordings to the pull request. Use the plugin's `demo-clips` skill for trailer-style cuts, labelled with the real platform ("Windows PC with Xbox controller").
+
+## Controls: Xbox controller, EA Skate style
+
+Design for an Xbox controller first, with dual analog sticks and triggers, the way EA Skate uses the sticks for tricks. Starting scheme (the 5 prototypes in Phase 1 can try different mappings, and I pick):
+
+- **Left stick:** carving, weight shift and edge angle while skiing; walking and steering in touring mode.
+- **Right stick:** wind-up and pop, cork / off-axis set and spin direction, tweak and shifty in the air, nose/tail butters on the ground.
+- **LT / RT:** grabs and edge pressure (for example LT and RT plus stick directions for different grabs like Japan, mute, safety, tail).
+- **Buttons:** skin on/off and transition, turbo while held in touring mode, tuck, camera switch, restart.
+- Keyboard and mouse as a fallback only.
+
+## The vision
+
+**Feel: EA Skate, for skis.** Expressive, analog, momentum-based. The skier has weight. Speed is earned from the slope and spent on turns. Style comes from how you link turns, slash, pop, set an axis, tweak a grab, and stomp a landing, not from arcade button-mashing combos. It should reward practice and punish sloppy input without feeling punishing.
+
+**Setting: Japan powder.** Deep, dry, cold blower snow. Mountains are generated from the character of famous Japanese backcountry areas, and the player picks one:
+- Niseko / Mt. Yotei: open bowls and birch glades
+- Asahidake: volcanic terrain, steam vents, wide alpine bowls
+- Rishiri Island: a steep volcanic cone rising from the sea, couloirs
+- Tokachidake / Furano: pillow lines, snow-covered lava, tree runs
+- Hakuba and the Northern Alps: big vertical, steep spines, cornices
+
+Each area gets its own terrain features, tree type and density, snow character, and weather tendencies. Use the places as inspiration for generated terrain, not copied real-world map data.
+
+**Core loop: make a ski film.**
+1. Pick a mountain and a weather day.
+2. Scout and access: look at the face, read slope angle and snow, plan a line, and either drop from an access point or strap on skins in touring mode to walk up to an untouched ridge, pillow stack, or couloir.
+3. Transition to ski mode, drop in, and ski the line.
+4. Film it with ski-film camera setups: follow cam from a riding partner, valley telephoto long lens, helicopter or drone cam, GoPro POV, and a replay/filmer mode where you place and move the camera after the run.
+5. Review takes, pick the best shots, and assemble a segment with cuts, slow motion, and a title card.
+6. The segment gets scored on line choice, style, flow, trick execution and grabs, powder shots, air and landings, and camera work. Then go again, or try a bigger line.
+
+**Tone.** Raw, real ski-film grit. Handheld-feeling cameras, natural sound, crew energy. Not a polished resort game.
+
+## Extreme reality
+
+- **Touring mode with turbo:** Let the player strap on climbing skins, unlock heels, and skin up ridges or bootpack steep couloirs on foot to reach lines, scout drop-ins, or hike back up to hit a pillow/booter again — leaving a real skin track in the snow. Include a **turbo / time-lapse toggle** (fast-forward speed-up with a subtle ski-film time-lapse feel) so touring never turns into a slow slog.
+- **Backcountry freestyle tricks:** Full trick set driven by physics, wind-up/pop timing, and axis control rather than canned animations:
+  - Spins and off-axis rotations: flat spins (180 through 1080+), corks, **double corks**, rodeos, mistys, bio flips, backflips, and frontflips, with realistic tuck-to-spin-faster / open-up-to-spot-the-landing rotational inertia.
+  - Switch skiing: ski, pop, and land switch.
+  - Real ski grabs and tweaks: Japan, mute, safety, tail, nose, blunt, octo, plus shiftys and tweaked grabs that hold style and stabilize the air.
+  - Backcountry features: nose/tail butters off rollers and pillows, wind-lip pops, cliff drops, and natural hits.
+- **Powder:** depth and float. Skis sink and rise with speed. Deep blower face-shots that cover the camera. Persistent tracks carved into the snow that stay for the session.
+- **Turns:** carving, slarving/slashing, and hop turns in tight steep terrain, each with different spray, speed loss, and sound.
+- **Air and landings:** drops and cliffs track airtime, rotation, axis alignment, and landing angle. Stomping a landing on a steep transition absorbs impact and keeps speed. Landing flat, backseat, under-rotated, or too fast means a slam or tomahawk.
+- **Sluff and avalanches:** slope angle per patch of terrain, with the 30° to 45° range as the prime avalanche zone, wind-loaded slopes, and convex rollovers. Sluff runs with the skier on steep faces. Triggering a slab means a visible fracture and a slide down the fall line. Terrain traps punish being caught, and escaping sideways is possible. Include a slope-angle shading overlay for scouting.
+- **Japanese winter weather:** storm days with heavy snowfall and low visibility, flat light where rollovers disappear, bluebird days, and alpenglow.
+- **Sound:** wind tied to speed, muffled powder turns, ski chatter on wind crust, skinning glide and pole plants in touring mode, the quiet after a face-shot, and the roar of a slide.
+
+
+## Look: old-school 8mm/16mm analog ski film
+
+The visual target is old-school analog ski film, not sterile digital 4K. It's more cinematic than sterile digital 4K, and with a dedicated NVIDIA T4 GPU (16 GB) it can be done with real rendering: volumetric snow fog, subsurface scattering in snow, GPU snow particles, persistent snow deformation tracks, and an 8mm/16mm film post-processing shader.
+
+- **Film texture:** soft halation around bright snow and sky, subtle organic film grain, slight gate weave, soft vignette.
+- **Color:** low-contrast, cold blue-white overcast snow and fog. A bright burnt-orange/yellow ski shell pops against ghostly pale Hokkaido birch trees.
+- **Villages:** small Japanese mountain villages in the valley below the backcountry bowls and hits are a signature visual: wooden houses, utility poles, cedar forest, overcast valley.
+- **Title card and segment transitions:** a **sunrise 8mm/16mm film burn** flaring warm crimson-orange across white Hokkaido snow, resolving into a minimalist **rising sun / Japan flag** motif, for the title screen and the ski-film segment cuts.
+- **Reference frames I shared** (save them in `references/frames/`; if they aren't attached or committed, ask me for them):
+  - Whiteout Hokkaido birch glade, chest-deep powder face-shot: the skier in an orange shell buried in blower spray, pale birch trees fading into mist.
+  - Backcountry snow lip / kicker launching over a snow-covered Japanese mountain village (wooden houses, utility poles, cedar forest, overcast valley), from Red Bull's *Abstract* at 7:24, with a crossed-ski grab.
+- Put this look in `.agents/skills/design/SKILL.md` so every session and child session follows it. Add F5 sliders for grain, halation, vignette and gate weave strength.
+
+## Trick database
+
+Use the structured rotations and grabs database at `data/tricks-db.json` (readable version: `docs/tricks-database.md`). The trick detector, scoring, and IK grab targets must use its real freeskiing anatomy and physics instead of guessing. If it's missing, ask me for it before building tricks, and don't invent definitions that contradict it.
+
+## Words to use (so we're specific)
+
+- **Game feel & tricks:** momentum preservation, weight transfer, input buffering, coyote time (for pops off lips), angular momentum and inertia tensor (tuck vs open), anticipation and follow-through, full-body IK and procedural grab targets, ragdoll blending on slams, camera lag and look-ahead, diegetic UI, silhouette readability.
+- **Look:** physical sun and sky, aerial perspective, volumetric fog and blowing snow, subsurface scattering in snow, snow accumulation, GPU particles and soft particles for spray, PBR materials, ACES or AgX tone mapping, color grading, film grain, depth of field for telephoto shots, TAA.
+- **World:** procedural terrain, instancing for trees, LOD, terrain blending.
+- **Performance:** frame budget, GPU profiling.
+
+## Phases
+
+- **Phase 0: Setup.** Confirm the Windows T4 GPU VM and driver (`nvidia-smi`), set up the Xbox CLI, Visual Studio and the public GDK with the XBOX Development plugin, recommend the engine, then create the project, the repo skills in `.agents/skills/` (design with the analog film look, and play-test-game), `data/tricks-db.json`, `references/frames/`, `BIBLE.md`, the decision log, the `yt-dlp` + `ffmpeg` video-to-contact-sheet script in `scripts/`, and a list of the reference images and ski-film clips you want from me. Propose the visual style you can deliver well.
+- **Phase 1: Ski feel & trick prototype.** One test slope with a natural booter and pillow drop, placeholder art. Build the 5 ski-feel and trick-control prototypes behind a switcher (covering powder turns, pop, cork/double-cork axis control, and grabs, using `data/tricks-db.json`) and let me pick. Launch the build so I can play all 5 with my Xbox controller in the Computer viewer. Add the F5 debug menu (on keyboard, also reachable from a controller shortcut). Deliverable: a clip of each prototype, frame-by-frame comparison against any reference trick clips I give you, and the comparison table.
+- **Phase 2: Powder, terrain, and touring mode.** Powder depth and float, persistent ski and skin tracks, face-shots, touring mode (climbing skins, bootpacking, transition, turbo fast-forward), one generated Japan-style mountain with birch trees, pillows and a small Japanese mountain village in the valley below, and a first analog film-look pass (grain, halation, vignette, orange shell). Parallel child sessions fit here where systems split cleanly. Headless bots ski and tour random lines to find places where the skier clips through terrain, gets stuck, falls through the snow, or crashes. Save each failure as a replay seed and fix until they pass.
+- **Phase 3: Mountains and scouting.** The five mountain areas, the mountain picker, the scouting view with slope-angle overlay, weather days.
+- **Phase 4: Filming and the segment.** Camera setups, replay/filmer mode, take review, segment editor, scoring from `data/tricks-db.json` (including trick variety, clean grabs, and stomp quality), and the sunrise film-burn transitions and rising sun title card.
+- **Phase 5: Hazards.** Sluff, slab releases, terrain traps, bad landings.
+- **Phase 6: AAA look and sound pass.** The full 8mm/16mm analog film look (halation, grain, gate weave, vignette, cold blue-white palette, orange shell against birch, villages in the valley), lighting, atmosphere, snow rendering, spray, audio, color grading, matched against the approved references and reference frames. Profile performance and hold a steady 60 FPS on the Windows NVIDIA T4 GPU VM (and on a target Windows PC), then remove anything that doesn't earn its cost.
+- **Phase 7: Polish and playtest.** Let bots and players try degenerate strategies (for example farming easy flat runs or spamming one trick for score) and fix scoring that rewards boring play. Final pass on feel with the debug menu.
+
+## Report at the end of each phase
+
+- What you built, in plain words
+- Evidence: screenshots, clips, test results, frame rate
+- What isn't working yet
+- What you need from me (references, ski clips to slice, a pick between prototypes, a feel decision)
+- Updated `BIBLE.md` and decision log
