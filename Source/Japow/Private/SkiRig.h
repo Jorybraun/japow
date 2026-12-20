@@ -30,6 +30,7 @@ private:
         UStaticMeshComponent* Glove;
         UStaticMeshComponent* Pole;
         UStaticMeshComponent* Basket;
+        double ShovelFlex = 0.;
         bool bBootMesh = false;
         bool bMittenMesh = false;
     };

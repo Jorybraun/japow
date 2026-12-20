@@ -147,6 +147,9 @@ void USkiRig::Pose(const JapowSim::SkiMotion& Motion, float LeftHeight, float Ri
         Place(Strap, Head, FVector(0.328, 0.308, 0.052), Torso);
     }
 
+    // Smooth short pressure spikes, but clear residual bend immediately on retry.
+    const bool bReset = Motion.speed == 0.f && Motion.skis[0].load == 0.f && Motion.skis[1].load == 0.f;
+    const double FlexAlpha = bReset ? 1. : 1. - FMath::Exp(-25. * GetWorld()->GetDeltaSeconds());
     for (int Index = 0; Index < 2; ++Index)
     {
         auto& Side = Sides[Index];
@@ -158,8 +161,11 @@ void USkiRig::Pose(const JapowSim::SkiMotion& Motion, float LeftHeight, float Ri
         const FVector Base = Ankle - SkiPose.RotateVector(FVector::UpVector) * 0.1125;
         Place(Side.Ski, Base - SkiPose.Vector() * 0.12, Tail ? FVector::OneVector : FVector(1.51, 0.11, 0.035),
               Tail ? (SkiPose.Quaternion() * Facing).Rotator() : SkiPose);
-        // Rocker bends around each ski's own transverse axis, including on edge.
-        const FRotator TipPose = (SkiPose.Quaternion() * FRotator(22., 0., 0.).Quaternion()).Rotator();
+        // Flex just the shovel about the runner seam, in the edged ski's frame.
+        const double TipPressure = FMath::Clamp(Ski.tipLoad / 250., 0., 1.);
+        Side.ShovelFlex += (TipPressure - Side.ShovelFlex) * FlexAlpha;
+        const FRotator Rocker(22. + 9. * Side.ShovelFlex, 0., 0.);
+        const FRotator TipPose = (SkiPose.Quaternion() * Rocker.Quaternion()).Rotator();
         Place(Side.Shovel, Base + SkiPose.Vector() * 0.635 + TipPose.Vector() * 0.12,
               FVector(0.25, 0.125, 0.038), TipPose);
         Place(Side.Boot, Ankle, Side.bBootMesh ? FVector::OneVector : FVector(0.315, 0.14, 0.19),
