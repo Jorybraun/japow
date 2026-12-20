@@ -71,6 +71,7 @@ SnowField::SnowField(HokkaidoMountain world)
       endY(2 * HokkaidoMountain::HalfWidth * PerMetre),
       mountain(std::move(world))
 {
+    terrainCache.resize(CacheSide * CacheSide);
 }
 
 std::size_t SnowField::TileIndex(int ix, int iy) const
@@ -90,8 +91,10 @@ void SnowField::Reset(bool wet, float depthScale)
     wetLayer = wet;
     coverScale = std::isfinite(depthScale) ? std::clamp(depthScale, 0.f, 10.f) : 1.f;
     tiles.clear();
+    terrainCache.clear();
     if (mountain)
     {
+        terrainCache.resize(CacheSide * CacheSide);
         return; // Generate fresh mountain cover on demand, even after a preset change.
     }
     terrain.clear();
@@ -166,9 +169,17 @@ SnowField::Column SnowField::Fresh(float gx, float gy) const
         // including materialization of the 5 cm deformation tiles.
         const auto vertex = [&](int i, int j)
         {
+            // The moving mesh and both skis repeatedly sample the same
+            // four vertices. Keep only one window of immutable fresh cover.
+            auto& entry = terrainCache[(i % CacheSide) * CacheSide + j % CacheSide];
+            if (entry.row == i && entry.column == j)
+            {
+                return entry.cover;
+            }
             const auto site = mountain->At(float(i * CoarseStep) / PerMetre,
                                            float(j * CoarseStep - endY / 2) / PerMetre);
-            return Cover(site.relief, 1.2f - 0.48f * site.exposure, site.exposure);
+            entry = {i, j, Cover(site.relief, 1.2f - 0.48f * site.exposure, site.exposure)};
+            return entry.cover;
         };
         const Column corners[] = {vertex(ix, iy), vertex(ix, iy + 1),
                                   vertex(ix + 1, iy), vertex(ix + 1, iy + 1)};

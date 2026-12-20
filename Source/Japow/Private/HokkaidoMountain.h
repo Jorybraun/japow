@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MountainRelief.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -96,7 +97,7 @@ public:
         const float folds = std::sin(0.019f * x + 0.012f * y) * std::cos(0.023f * y);
         const float relief = surface.empty()
             ? (24.f - 0.004f * x) * spur + 2.f * folds - 5.f * gully * gully
-            : BakedHeight(x, y);
+            : BakedHeight(x, y) + MountainRelief(x, y);
         const float exposure = 0.55f * spur + 0.25f * folds - 0.2f * gully;
         // Use continuous exposure for cover and wind packing. Vegetation
         // boundaries must never introduce steps in the ski contact surface.

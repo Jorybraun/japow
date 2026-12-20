@@ -1,6 +1,7 @@
 #include "SnowCourse.h"
 #include "SnowField.h"
 #include "JapanVillage.h"
+#include "MountainForest.h"
 #include "ProceduralMeshComponent.h"
 
 namespace
@@ -118,16 +119,12 @@ void ASnowCourse::BuildGrove()
         return;
     }
     BuildJapanVillage(Grove);
-    for (int Side : {-1, 1})
+    MountainForest::Append(Grove, [this](double X, double Y)
     {
-        for (int I = 0; I < 225; ++I)
-        {
-            const float X = Grove.Random.FRandRange(0.f, 180.f);
-            const float Y = Side * Grove.Random.FRandRange(15.5f, 36.f);
-            const float Ground = Field->Sample(X, Side * 15.f).surface + (FMath::Abs(Y) - 15.f) * 0.24f;
-            Grove.Birch(FVector(X,Y,Ground - 1.5f), Grove.Random.FRandRange(7.f,20.f));
-        }
-    }
+        const float Edge = Field->Sample(X, Y < 0. ? -15.f : 15.f).surface;
+        const double Relief = FMath::PerlinNoise2D(FVector2D(X * 0.044, Y * 0.097));
+        return Edge - 0.25 + (FMath::Abs(Y) - 14.8) * (0.34 + Relief * 0.63);
+    });
     auto* Mesh = MakeMesh();
     Mesh->SetCastShadow(false);
     Mesh->CreateMeshSection(0, Grove.Points, Grove.Faces, {}, {}, Grove.Colors, {}, false);

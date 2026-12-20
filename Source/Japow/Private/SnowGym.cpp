@@ -14,6 +14,20 @@
 
 namespace
 {
+struct FDrop
+{
+    const TCHAR* Name;
+    float X, Y;
+};
+
+constexpr FDrop Drops[] = {
+    {TEXT("Summit Ridge"), 4.f, 0.f},
+    {TEXT("North Bowl"), 268.f, -160.f},
+    {TEXT("East Pillows"), 348.f, 360.f},
+    {TEXT("Birch Glade"), 1428.f, -30.f},
+    {TEXT("Village Traverse"), 2888.f, -1080.f}
+};
+
 constexpr float PhysicsStep = 1.f / 120.f;
 const TCHAR* const Settings[] = {
     TEXT("Snow depth"), TEXT("Planing lift"), TEXT("Sink damping"),
@@ -163,7 +177,8 @@ FString ASnowSkier::SettingsText()
 
 void ASnowSkier::ReturnToTop()
 {
-    Run.Begin(Course->Snow());
+    const FDrop& Drop = Drops[DropIndex];
+    Run.Begin(Course->Snow(), Drop.X, Drop.Y);
     ResetView();
 }
 
@@ -187,6 +202,17 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
         bDebug = !bDebug;
     }
 #endif
+    if (!bDebug && !Run.moving && Course->IsMountain())
+    {
+        const int32 Change = Pressed(EKeys::Right, EKeys::Gamepad_DPad_Right)
+                           - Pressed(EKeys::Left, EKeys::Gamepad_DPad_Left);
+        if (Change != 0)
+        {
+            constexpr int32 Count = UE_ARRAY_COUNT(Drops);
+            DropIndex = (DropIndex + Change + Count) % Count;
+            ReturnToTop();
+        }
+    }
     if (Pressed(EKeys::R, EKeys::Gamepad_FaceButton_Top))
     {
         ReturnToTop();
@@ -206,11 +232,11 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
         (!Run.moving && Player.WasInputKeyJustPressed(EKeys::LeftMouseButton)))
     {
         const bool bRetry = Run.AtEnd();
-        Run.ToggleMovement(Course->Snow());
         if (bRetry)
         {
-            ResetView();
+            ReturnToTop();
         }
+        Run.ToggleMovement(Course->Snow());
     }
     if (!bDebug)
     {
@@ -325,14 +351,14 @@ void ASnowGymHUD::DrawHUD()
     {
         const bool bCrowns = Skier->Course->Snow().HasPillows();
         const bool bAtEnd = Line.AtEnd();
-        const bool bStart = Line.motion.x <= 4.f;
+        const bool bStart = Line.motion.x <= Drops[Skier->DropIndex].X;
         FString Title = bCrowns ? TEXT("Three Crowns") : TEXT("Snow Gym");
         FString Cue = bCrowns ? TEXT("Tuck with both triggers or Ctrl") : TEXT("Steer with the left stick or A / D");
         FString Detail = bCrowns ? TEXT("Release on impact to fly farther") : TEXT("Pull back to float, Space to brake");
         if (Skier->Course->IsMountain())
         {
-            Title = TEXT("Hokkaido");
-            Cue = TEXT("Steer and squeeze the turn-side trigger");
+            Title = Drops[Skier->DropIndex].Name;
+            Cue = TEXT("D-pad left / right    Choose drop");
             Detail = TEXT("Both triggers crouch    R / Y returns");
         }
         if (bAtEnd)

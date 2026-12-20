@@ -36,12 +36,14 @@ SkiProfile Profile(const SnowField& field, const SkiMotion& motion, const SkiBla
 }
 }
 
-void SnowRun::Begin(const SnowField& field)
+void SnowRun::Begin(const SnowField& field, float startX, float startY)
 {
     // Keep the player's tuning when returning to the same snow.
     SnowRun fresh;
     fresh.bounds.finish = field.HasPillows() ? CrownFinish : float(field.Length() - 2);
     fresh.bounds.side = float(field.HalfWidth() - 1);
+    fresh.motion.x = std::clamp(startX, 4.f, fresh.bounds.finish - 1.f);
+    fresh.motion.y = std::clamp(startY, -fresh.bounds.side, fresh.bounds.side);
     fresh.motion.planingLift = motion.planingLift;
     fresh.motion.sinkDamping = motion.sinkDamping;
     fresh.motion.lateralDrag = motion.lateralDrag;

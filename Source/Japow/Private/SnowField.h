@@ -80,6 +80,14 @@ private:
     float coverScale = 1.f;
     std::optional<HokkaidoMountain> mountain;
     std::vector<Column> terrain;
+    static constexpr int CacheSide = 512;
+    struct CachedVertex
+    {
+        int row = -1;
+        int column = -1;
+        Column cover{};
+    };
+    mutable std::vector<CachedVertex> terrainCache;
     std::unordered_map<std::size_t, std::array<Column, TileSize * TileSize>> tiles;
 };
 }

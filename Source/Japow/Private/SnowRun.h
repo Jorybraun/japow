@@ -21,7 +21,7 @@ struct SnowRun
     bool stampedThisStep[2]{};
     bool enteredTrack = false;
 
-    void Begin(const SnowField& field);
+    void Begin(const SnowField& field, float startX = 4.f, float startY = 0.f);
     bool AtEnd() const { return motion.x >= bounds.finish; }
     void ToggleMovement(const SnowField& field);
     void Advance(float dt, const SkiInput& input, SnowField& field);
