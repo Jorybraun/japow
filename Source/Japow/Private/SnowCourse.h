@@ -25,7 +25,7 @@ public:
     void MarkTrack(const FVector2D& Position);
     void FlushTracks();
     void AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt);
-    void DrawSpray(const FVector& CameraRight, const FVector& CameraUp);
+    void DrawSpray(const FVector& CameraRight, const FVector& CameraUp, const FVector& CameraLocation);
     void ClearSpray();
     FVector WorldPoint(const FVector& Point) const;
     JapowSim::SnowSample Sample(const FVector2D& Position) const;
