@@ -18,7 +18,9 @@ Use F or B / Circle outside the tuning menu to return to fresh snow. The finish 
 
 ## Explore Hokkaido
 
-Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad left/right or the arrow keys to choose Summit Ridge, North Bowl, East Pillows, Birch Glade or Village Traverse. Press A or Enter to start. Y or R returns to the selected drop with tracks preserved.
+Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad left/right or the arrow keys to choose Summit Ridge, North Bowl, East Pillows, Birch Glade or Village Traverse. Press A or Enter to start. Y or R returns to the selected drop with tracks preserved. Hold LB/RB or J/L to look around. Press both to recenter. Add `-EastPillows` to start at the pillow line.
+
+From Summit Ridge, move left once to select Powder School. Press A or Enter to watch the coach and again at the end to ski the line. Match the red stick and trigger marks with the white indicators. X/P switches between the powder turn and safety grab. D-pad up/V replays the coach, Y/R resets for practice and B/Backspace exits.
 
 The Blender scene in `Tools/HokkaidoExplore.blend` supplies the large-scale relief. Edit vertices along the 24° slope normal, preserving the grid. Run `blender -b Tools/HokkaidoExplore.blend --python Tools/build_hokkaido_world.py -- --export` to refresh the signed centimetre grid. The snowfield adds smaller lips, wind rolls and moguls at half-metre spacing.
 

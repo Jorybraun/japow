@@ -21,7 +21,13 @@ void ASnowCourse::BuildSpray()
             const float U = (X + 0.5f) * 2.f / Size - 1.f;
             const float V = (Y + 0.5f) * 2.f / Size - 1.f;
             const float Alpha = FMath::Square(FMath::Max(0.f, 1.f - U * U - V * V));
-            Pixels.Append({255, 248, 239, static_cast<uint8>(95 * Alpha)});
+            // White tops against shaded banks, a cool underside against
+            // bright snow. V increases down each camera-facing quad (BGRA).
+            const float Shade = FMath::SmoothStep(0.f, 0.55f, V);
+            Pixels.Append({static_cast<uint8>(255 - 86 * Shade),
+                           static_cast<uint8>(253 - 123 * Shade),
+                           static_cast<uint8>(252 - 116 * Shade),
+                           static_cast<uint8>(125 * Alpha)});
         }
     }
     UTexture2D* Cloud = UTexture2D::CreateTransient(Size, Size, PF_B8G8R8A8, NAME_None, Pixels);
@@ -62,7 +68,7 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
     for (int32 Index = 0; Index < 2; ++Index)
     {
         const auto& Ski = Motion.skis[Index];
-        if (Ski.load <= 0.f || Ski.sink <= 0.f || Motion.speed < 1.f)
+        if (Ski.load <= 0.f || Motion.speed < 1.f)
         {
             continue;
         }
@@ -72,6 +78,41 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
         const float Side = Index == 0 ? -1.f : 1.f;
         const FVector Out = FVector(-Forward.Y, Forward.X, 0.) * Side;
         const FVector Boot(Motion.x + Ski.offsetX, Motion.y + Ski.offsetY, Ski.height + Ski.sink);
+        const float TipRise = JapowSim::ContactArm * FMath::Sin(Ski.pitch);
+        if (Ski.tipLoad > 0.f && Ski.tipClearance < 0.f)
+        {
+            // The shovel can meet the next pillow while the binding is still
+            // airborne. Sample at the same front strip as SnowRun::Profile.
+            const FVector Nose = Boot + Forward * JapowSim::ContactArm;
+            const auto Front = Field->Sample(Nose.X, Nose.Y);
+            const float Buried = FMath::Min(-Ski.tipClearance, Front.depth);
+            const float Speed = Motion.speed * FMath::Max(0.f, FMath::Cos(Ski.slip));
+            const float Flow = Buried * Speed * 0.11f; // swept volume per second
+            const float Blow = FMath::Clamp(1.f - 12.f * Front.water - Front.compaction, 0.18f, 1.f);
+            const float Drive = FMath::Clamp(Ski.tipLoad / 180.f, 0.f, 1.f);
+            const float Wall = FMath::Clamp(Flow / 0.42f, 0.f, 1.f) * Drive;
+            const float Height = (0.15f + Wall * 0.87f + 0.55f * Impact) * Blow;
+            // Overlapping packets form a bow at the tip, then roll off
+            // the edge. Only their launch speed follows the moving ski.
+            const int32 Packets = FMath::FloorToInt(420.f * Wall * Dt + MistRandom.FRand());
+            for (int32 I = 0; I < Packets && Puffs.Num() < 700; ++I)
+            {
+                const float Peel = (I + MistRandom.FRand()) / Packets;
+                const FVector Source = FVector(Nose.X, Nose.Y, Front.surface)
+                    + Forward * (0.16f - 0.52f * Peel * Peel)
+                    + Out * (0.04f + 0.51f * Peel)
+                    + FVector::UpVector * (Height * (0.12f + 0.31f * Peel));
+                const FVector Velocity = Forward * Speed * (1.14f - 0.26f * Peel)
+                    + Out * ((1.2f + 3.8f * Peel) * Blow)
+                    + FVector::UpVector * (Height * MistRandom.FRandRange(4.8f, 7.6f));
+                Puffs.Add(FPuff{Source, Velocity, 0.f, 0.16f + 0.34f * Blow,
+                    0.11f + Height * (0.26f + 0.15f * Peel)});
+            }
+        }
+        if (Ski.sink <= 0.f)
+        {
+            continue;
+        }
         const auto Snow = Field->Sample(Boot.X, Boot.Y);
         const float Loft = FMath::Clamp(1.f - 15.f * Snow.water - Snow.compaction, 0.22f, 1.f);
         const float Skid = FMath::Clamp(FMath::Abs(Ski.slip) + Motion.skid, 0.f, 1.f);
@@ -79,7 +120,6 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
         // the opposite one without flipping either through the rider.
         const float Across = Motion.speed * FMath::Sin(Ski.slip);
         const float Fan = 1.f - Side * FMath::Clamp(Across * 0.2f, -0.65f, 0.65f);
-        const float TipRise = JapowSim::ContactArm * FMath::Sin(Ski.pitch);
         const float Contact = Ski.sink / (Ski.sink + FMath::Max(0.f, Ski.tipClearance));
         if (Puffs.Num() < 720 && Motion.speed > 2.f)
         {
@@ -146,8 +186,11 @@ void ASnowCourse::DrawSpray(const FVector& CameraRight, const FVector& CameraUp,
         const FVector Center = Puff.Point * 100.;
         // Fade flecks that would otherwise expand into a screen-sized
         // curtain as the chase camera flies through the wake.
-        const float NearFade = FMath::SmoothStep(230., 480., FVector::Distance(Eye, Center));
-        const float Radius = 100.f * Puff.Radius * NearFade * (1.f + Life) * (1.f - Life * Life);
+        const float Distance = static_cast<float>(FVector::Distance(Eye, Center));
+        const float NearFade = FMath::SmoothStep(230.f, 480.f, Distance);
+        // Recover some of the fan's projected width on the longer boom.
+        const float Scale = 1.f + 0.28f * FMath::SmoothStep(600.f, 1050.f, Distance);
+        const float Radius = 100.f * Puff.Radius * Scale * NearFade * (1.f + Life) * (1.f - Life * Life);
         if (Radius < 1.f)
         {
             continue;
