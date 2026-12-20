@@ -79,6 +79,86 @@ void CheckLinkedTurns(bool wet, float direction)
     Require(maxLoad - minLoad > 100.f, "Combined support stayed fixed");
 }
 
+// Project the rig's pelvis offset onto the course Y axis. Measure travel
+// independently from successive root positions, never from boot rotation.
+float HipY(const SkiMotion& m)
+{
+    return m.y - (0.15f + 0.11f * m.trim) * std::sin(m.heading)
+               + 0.41f * std::sin(m.lean) * std::cos(m.heading);
+}
+
+void CheckCarvePath(bool wet, float direction)
+{
+    SnowField field;
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    auto& m = run.motion;
+    m.speed = 11.f;
+    for (int tick = 0; tick < 60; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+
+    const auto start = m;
+    SkiInput input{.steer = direction, .pressure = 1.f};
+    input.SetTriggers(direction < 0.f ? 1.f : 0.f, direction > 0.f ? 1.f : 0.f);
+    float length = 0.f;
+    float travel = 0.f;
+    float yaw = 0.f;
+    for (int tick = 1; tick <= 162; ++tick)
+    {
+        const float x = m.x;
+        const float y = m.y;
+        run.Advance(Tick, input, field);
+        const float dx = m.x - x;
+        const float dy = m.y - y;
+        length += std::hypot(dx, dy);
+        travel = std::atan2(dy, dx);
+        yaw = 0.5f * (m.skis[0].yaw + m.skis[1].yaw);
+        Require(!m.hitBoundary && m.speed > 8.f && std::abs(travel - m.heading) < 0.001f,
+                "Hard turn lost travel or reported the wrong velocity");
+        if (tick == 8)
+        {
+            Require(m.pole.side == (direction < 0.f ? 1 : 0) && m.pole.reach > 0.3f
+                    && !m.pole.planted && std::abs(travel) < 0.02f,
+                    "Outside hand did not lead the arc");
+        }
+        if (tick == 24)
+        {
+            Require(direction * travel > 0.10f && direction * (m.y - start.y) > 0.08f,
+                    "Skis swivelled without early lateral acceleration");
+        }
+        if (tick >= 60)
+        {
+            Require(direction * travel > 0.35f && std::abs(yaw - travel) < 0.14f,
+                    "Ski yaw outran the COM trajectory");
+        }
+    }
+    const float displacement = m.y - start.y;
+    const float hip = HipY(m) - HipY(start);
+    const float radius = length / std::abs(travel - start.heading);
+    constexpr float degrees = 180.f / std::numbers::pi_v<float>;
+    std::printf("wet %d ski %+.1f deg, travel %+.1f deg, COM %+.2f m, hip %+.2f m, mean radius %.2f m\n",
+                wet, yaw * degrees, travel * degrees, displacement, hip, radius);
+    Require(std::abs(direction * travel * degrees - 60.f) < 5.f
+            && direction * displacement > 6.f && direction * hip > 6.f && radius > 10.f && radius < 17.f,
+            "Hard carve failed to bend the actual path");
+    Require(direction * 0.41f * std::sin(m.lean) > 0.27f, "Hips failed to move inside the loaded arc");
+    for (int tick = 0; tick < 12; ++tick)
+    {
+        run.Advance(Tick, {.pressure = 1.f}, field);
+    }
+    input.steer = -direction;
+    input.SetTriggers(direction > 0.f ? 1.f : 0.f, direction < 0.f ? 1.f : 0.f);
+    for (int tick = 0; tick < 48; ++tick)
+    {
+        run.Advance(Tick, input, field);
+    }
+    Require(!m.hitBoundary && direction * 0.41f * std::sin(m.lean) < -0.25f
+            && direction * (m.heading - travel) < -0.30f, "Hip crossover failed to redirect travel");
+}
+
 void CheckRelease(bool wet)
 {
     SnowField field;
@@ -294,6 +374,8 @@ int main()
     {
         CheckLinkedTurns(wet, 1.f);
         CheckLinkedTurns(wet, -1.f);
+        CheckCarvePath(wet, 1.f);
+        CheckCarvePath(wet, -1.f);
         CheckRelease(wet);
         CheckRetry(wet);
     }

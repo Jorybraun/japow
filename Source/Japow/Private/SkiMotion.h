@@ -74,7 +74,7 @@ struct SkiMotion
 {
     float x = 4.f;
     float y = 0.f;
-    float heading = 0.f;
+    float heading = 0.f; // direction of COM velocity, independent of ski yaw
     float speed = 0.f;
     bool hitBoundary = false;
     float pitch = 0.f;
@@ -89,7 +89,8 @@ struct SkiMotion
     PolePlant pole;
     float hipHeight = 0.76f;
     float hipSpeed = 0.f;
-    float lean = 0.f;
+    float legLean = 0.f; // roll requested at the boots
+    float lean = 0.f; // hip inclination under lateral snow reaction
     float trim = 0.f;
     float torsoYaw = 0.f;
     float torsoRate = 0.f;

@@ -68,10 +68,13 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     auto& pole = motion.pole;
     plantedThisStep = false;
     pole.support = 0.f;
-    // Returning upright ends the previous carve, even during pole recovery.
+    // The outside hand can lead a hard turn from neutral, before the
+    // boots have rolled onto the new edge.
+    const bool lead = std::abs(input.steer) > 0.75f && input.edge > 0.5f
+                   && std::abs(motion.legLean) <= 0.12f;
+    const int outside = (lead ? input.steer : motion.legLean) > 0.f ? 0 : 1;
     // Feathering the trigger while still leaning must not rearm this hand.
-    const int outside = motion.lean > 0.f ? 0 : 1;
-    if (std::abs(motion.lean) <= 0.12f || lastPlant != outside)
+    if (std::abs(motion.legLean) <= 0.12f || lastPlant != outside)
     {
         lastPlant = -1;
     }
@@ -108,7 +111,7 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     }
     // Prepare the outside hand during the arc. A falling edge effort or a
     // reversal starts contact while the old edges are still engaged.
-    if (pole.side < 0 && lastPlant != outside && std::abs(motion.lean) > 0.23f && motion.speed > 2.f)
+    if (pole.side < 0 && lastPlant != outside && (lead || std::abs(motion.legLean) > 0.23f) && motion.speed > 2.f)
     {
         pole.side = outside;
         armed = true;
@@ -132,14 +135,15 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     }
     releasing |= input.steer * direction < 0.22f || feather;
     const float target = releasing ? 1.f : 0.36f;
-    pole.reach += std::clamp(target - pole.reach, -dt * 5.f, dt * (releasing ? 12.f : 2.f));
+    const float swingRate = input.edge > 0.5f ? 6.f : 2.f;
+    pole.reach += std::clamp(target - pole.reach, -dt * 5.f, dt * (releasing ? 12.f : swingRate));
     // Aim downhill from the outside shoulder, not across the new ski.
     pole.x = motion.x + 0.42f * fx - side * fy + 0.14f;
     pole.y = motion.y + 0.42f * fy + side * fx;
     const auto snow = field.Sample(pole.x, pole.y);
     pole.z = snow.surface + 0.22f * (1.f - pole.reach);
     const float edge = 0.5f * (motion.skis[0].edge + motion.skis[1].edge) * direction;
-    if (edge <= 0.f || motion.speed < 1.f)
+    if ((edge <= 0.f && !(lead && pole.side == outside)) || motion.speed < 1.f)
     {
         armed = false;
         return;
