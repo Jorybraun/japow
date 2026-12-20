@@ -6,6 +6,31 @@ The look is old-school 8mm/16mm analog ski film: soft halation, grain, slight ga
 
 It is being built with **Devin**, on a **Windows VM with an NVIDIA T4 GPU**, using Devin's **XBOX Development** plugin (Xbox CLI, Visual Studio, public GDK for Windows PC), and played with an **Xbox controller**. The working method follows @poteto's prompting workflow and the [devinworkshop.dev](https://www.devinworkshop.dev) game labs. This repo is the open starter for a recorded workshop, so you can follow along.
 
+## Play the Snow Gym on Windows
+
+The first playable uses Unreal Engine 5.9, Visual Studio 2022 C++ Build Tools, Windows SDK 26100 and the .NET Framework 4.8 SDK. Run these commands in PowerShell from the repository root. Set `$ue` to the local engine installation.
+
+```powershell
+$ue = "$env:USERPROFILE\Epic Games\UE_5.9\Engine"
+& "$ue\Build\BatchFiles\Build.bat" JapowEditor Win64 Development "-Project=$PWD\Japow.uproject" -WaitMutex -NoHotReloadFromIDE
+& "$ue\Binaries\Win64\UnrealEditor.exe" "$PWD\Japow.uproject" -game -windowed -ResX=1280 -ResY=720 -d3d12
+```
+
+Press **Enter / A** to start or pause. Steer with **A/D** or the left stick. Move pressure forward or back with **W/S** or the same stick. Hold **Shift** or squeeze the inside trigger to tighten the carve. Use **Space** or deflect the right stick sideways or down to brake.
+
+Turn right, link left across the centre and press **R / Y** to return to the top. Start a straight run to cross your first line. **P / X** switches between cold and wet snow and clears tracks. For half speed, launch with `-SkiSpeed=0.5`.
+
+### What to feel in a turn
+
+Use one reference moment, name the technique and change one setting per run. The workflow follows the reference, vocabulary and live tuning chapters at 0:30, 3:29 and 5:51 in [Lauren Tan and Thariq’s conversation with xQc](https://x.com/alexmichael/status/2132289701050532012). These skiing terms describe JAPOW’s model.
+
+- **Fore–aft trim and planing.** Pull back slightly. Watch pitch and sink separately. A rising nose can leave the boot deep in powder. Compare centred and aft runs at the same speed, then vary planing lift. [Powder trim](docs/snow-gym/powder-trim.md)
+- **Slip angle and edge hold.** Slip is the angle between the skis and their direction of travel. Feather the trigger to let the tails drift, then squeeze to slice. Compare the path curvature and exit speed. Lateral drag controls speed lost during the drift.
+- **Load transfer and rebound.** In a right turn, watch the left ski sink as it takes the outside load. As you release, time how long it takes the skis to rise and settle. Turn rebound changes the unloading response. Sink damping controls the oscillation.
+- **Trench and berm.** Switch to the compression view after a pass. Look for a packed groove and the raised banks alongside it. On the next pass, compare left and right sink as each ski crosses the old groove. [Track model](docs/snow-gym/simulation-methods.md)
+
+Open **F5 / View** in Development. Up/down selects a setting and left/right changes it. **H / RB** cycles heatmaps, **C / LB** copies values and **Backspace / B** resets tuning. Changing depth rebuilds fresh snow. The external state in `Saved/SkiState.json` uses metres, seconds and radians. Each track encounter marks entry into compacted snow ahead of either ski. One crossing can produce several detections.
+
 ## What's in the repo
 
 | File | What it is |
@@ -19,7 +44,7 @@ It is being built with **Devin**, on a **Windows VM with an NVIDIA T4 GPU**, usi
 | [docs/tricks-database.md](docs/tricks-database.md) | Readable version of the trick database |
 | [docs/snow-physics-research.md](docs/snow-physics-research.md) | Snow science, weather-to-physics presets, Steep and AAA snow tech, T4 architecture |
 | [docs/art-direction.md](docs/art-direction.md) | Art direction bible: palette, 16mm camera, character, tree and landmark rules |
-| [decisions.tsv](decisions.tsv) | Decision log (header only for now): `ts, phase, decision, why, evidence, result` |
+| [decisions.tsv](decisions.tsv) | Design decisions, evidence and implementation status |
 
 `references/frames/` will hold the two reference frames (the Hokkaido birch-glade face-shot and the village kicker from Red Bull's *Abstract* at 7:24).
 
@@ -33,6 +58,4 @@ Snow comes first. The build follows the snow-first pipeline in `PROMPT.md`:
 - **Phase 2:** one 60-second Hokkaido vertical slice with art direction, outfits and calm Japanese music.
 - **Phase 3:** the rest.
 
-Credits are limited, so the build uses one Devin session and stacked PRs rather than parallel sessions.
-
-Devin writes the game code from here.
+The snow field and ski motion components have standalone C++20 tests under `Tests/`. The Unreal project combines both on the same slope.

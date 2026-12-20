@@ -1,0 +1,11 @@
+using UnrealBuildTool;
+
+public class Japow : ModuleRules
+{
+    public Japow(ReadOnlyTargetRules target) : base(target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore" });
+        PrivateDependencyModuleNames.AddRange(new[] { "ProceduralMeshComponent", "ApplicationCore" });
+    }
+}
