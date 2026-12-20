@@ -11,22 +11,12 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "LineCheck.h"
+#include "MountainDrops.h"
 
 namespace
 {
-struct FDrop
-{
-    const TCHAR* Name;
-    float X, Y;
-};
-
-constexpr FDrop Drops[] = {
-    {TEXT("Summit Ridge"), 4.f, 0.f},
-    {TEXT("North Bowl"), 268.f, -160.f},
-    {TEXT("East Pillows"), 348.f, 360.f},
-    {TEXT("Birch Glade"), 1428.f, -30.f},
-    {TEXT("Village Traverse"), 2888.f, -1080.f}
-};
+using JapowMountain::FDrop;
+using JapowMountain::Drops;
 
 constexpr float PhysicsStep = 1.f / 120.f;
 const TCHAR* const Settings[] = {
