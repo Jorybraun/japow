@@ -33,7 +33,8 @@ struct SkiRigPose
 
 struct SkiRigTiming
 {
-    SkiRigPose solve(const SkiMotion& motion, double leftHeight, double rightHeight, double dt);
+    SkiRigPose solve(const SkiMotion& motion, double leftHeight, double rightHeight, double dt,
+                     const float* grabs = nullptr);
 
 private:
     double crossover = 0.;

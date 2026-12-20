@@ -1,5 +1,6 @@
 #include "SnowGym.h"
 #include "SkiRig.h"
+#include "PowderAudio.h"
 #include "SnowCourse.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/Canvas.h"
@@ -54,6 +55,8 @@ ASnowSkier::ASnowSkier()
 {
     PrimaryActorTick.bCanEverTick = true;
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Skier")));
+    SkiAudio = CreateDefaultSubobject<UPowderAudio>(TEXT("SkiAudio"));
+    SkiAudio->SetupAttachment(RootComponent);
     Rig = CreateDefaultSubobject<USkiRig>(TEXT("Rig"));
     Rig->SetupAttachment(RootComponent);
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Follow"));
@@ -81,6 +84,8 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 {
     Run.Advance(PhysicsStep, Input, Course->Snow());
     const auto& Motion = Run.motion;
+    SkiAudio->Advance(Motion, PhysicsStep);
+    Style.Step(PhysicsStep, Motion, AirInput);
     Course->AdvanceSpray(Motion, PhysicsStep);
     if (Run.enteredTrack)
     {
@@ -108,24 +113,15 @@ void ASnowSkier::UpdatePose(float DeltaSeconds)
     const float Mid = Course->Sample(FVector2D(Motion.x, Motion.y)).surface;
     const FVector Pivot(Motion.x, Motion.y, Mid);
     SetActorLocationAndRotation(Course->WorldPoint(Pivot), Course->GetActorRotation());
-    Rig->Pose(Motion, Motion.skis[0].height - Mid, Motion.skis[1].height - Mid);
+    Rig->Pose(Motion, Motion.skis[0].height - Mid, Motion.skis[1].height - Mid, Style);
 
-    FollowYaw = FMath::FInterpTo(FollowYaw, Motion.heading * 0.46f, DeltaSeconds, 4.f);
-    const FVector Aim(FMath::Cos(FollowYaw), FMath::Sin(FollowYaw), 0);
-    const bool bCrowns = Course->Snow().HasPillows() || Course->IsMountain();
-    // Follow the skier through the hollow instead of dipping to the bed below an airborne ski.
-    const FVector Side(-Aim.Y, Aim.X, 0.);
-    const FVector Focus(Motion.x, Motion.y, Motion.hipHeight + 0.30);
-    const FVector Desired = bCrowns
-        ? Course->WorldPoint(Focus - Aim * 5.05 + Side * 1.52 + FVector(0, 0, 2.04))
-        : Course->WorldPoint(Pivot - Aim * 5.6 + FVector(0, 0, 2.7));
-    const FVector Eye = DeltaSeconds > 0 ? FMath::VInterpTo(Camera->GetComponentLocation(), Desired,
-                                                          DeltaSeconds, 12.f) : Desired;
-    const FVector Target = bCrowns
-        ? Course->WorldPoint(Focus + Aim * 1.58 + Side * 0.22 - FVector(0, 0, 0.16))
-        : Course->WorldPoint(Pivot + Aim * 1.5 + FVector(0, 0, 0.94));
-    Camera->SetWorldLocationAndRotation(Eye, (Target - Eye).Rotation());
-    Camera->SetFieldOfView((bCrowns ? 63.f : 68.f) + FMath::Min(Motion.speed * 0.45f, 10.f));
+    const auto Shot = Filmer.Update(Motion, Course->Snow(), DeltaSeconds);
+    const FVector Eye = Course->WorldPoint(FVector(Shot.eye.x, Shot.eye.y, Shot.eye.z));
+    const FVector Target = Course->WorldPoint(FVector(Shot.target.x, Shot.target.y, Shot.target.z));
+    FRotator View = (Target - Eye).Rotation();
+    View.Roll = Shot.rollDegrees;
+    Camera->SetWorldLocationAndRotation(Eye, View);
+    Camera->SetFieldOfView(Shot.fovDegrees);
     Course->DrawSpray(Camera->GetRightVector(), Camera->GetUpVector(), Eye);
 }
 
@@ -185,7 +181,9 @@ void ASnowSkier::ReturnToTop()
 void ASnowSkier::ResetView()
 {
     Course->ClearSpray();
-    FollowYaw = 0;
+    Style = {};
+    AirInput = {};
+    SkiAudio->UpdatePlayback(false);
     Accumulator = 0;
     UpdatePose(0);
 }
@@ -293,6 +291,12 @@ void ASnowSkier::Tick(float DeltaSeconds)
     if (Run.moving)
     {
         const auto Input = Controls(*Player);
+        AirInput.shifty = Input.sweep;
+        AirInput.leftGrab = Player->IsInputKeyDown(EKeys::Q) ? 1.f :
+            Player->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+        AirInput.rightGrab = Player->IsInputKeyDown(EKeys::E) ? 1.f :
+            Player->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
+        AirInput.cancel = Input.brake > 0.f;
         Accumulator += FMath::Min(DeltaSeconds, 0.125f);
         while (Accumulator >= PhysicsStep && Run.moving)
         {
@@ -302,6 +306,7 @@ void ASnowSkier::Tick(float DeltaSeconds)
         Course->FlushTracks();
         UpdatePose(DeltaSeconds);
     }
+    SkiAudio->UpdatePlayback(Run.moving);
 #if !UE_BUILD_SHIPPING
     StateTimer -= DeltaSeconds;
     if (StateTimer <= 0)

@@ -116,7 +116,8 @@ void Swing(SkiRigPose::Side& side, const SkiMotion& m, int index, const Axes& ch
 }
 }
 
-SkiRigPose SkiRigTiming::solve(const SkiMotion& m, double leftHeight, double rightHeight, double dt)
+SkiRigPose SkiRigTiming::solve(const SkiMotion& m, double leftHeight, double rightHeight, double dt,
+                                 const float* grabs)
 {
     // A new drop-in has no speed, snow reaction or residual lean.
     const double load = m.skis[0].load + m.skis[1].load;
@@ -198,6 +199,16 @@ SkiRigPose SkiRigTiming::solve(const SkiMotion& m, double leftHeight, double rig
         side.knee = Joint(side.ankle, side.socket, kneeGuide[i], LegLink);
         side.shoulder = pose.shoulders + spine.right * (sign * 0.22) - spine.up * 0.05;
         Swing(side, m, i, chest, mid, upperFlex);
+        if (grabs && grabs[i] > 0.f && !m.pole.planted)
+        {
+            const RigPoint target = side.ankle + feet.right * (sign * 0.09) - Up * 0.09;
+            const RigPoint reach = target - side.shoulder;
+            const RigPoint grip = side.shoulder + Direction(reach) * (std::min)(reach.length(), 2. * ArmLink - 0.01);
+            const RigPoint move = (grip - side.hand) * grabs[i];
+            side.hand = side.hand + move;
+            side.tip = side.tip + move;
+            side.elbow = Joint(side.shoulder, side.hand, chest.right * sign - chest.forward, ArmLink);
+        }
     }
     return pose;
 }

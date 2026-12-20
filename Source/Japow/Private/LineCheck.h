@@ -62,12 +62,12 @@ public:
             Press(EKeys::Gamepad_FaceButton_Bottom, FinishFrame + 30);
         }
         const float Flex = T >= 0 && T < (bClear ? 117 : 139) ? 1.f : 0.f;
-        Axis(EKeys::Gamepad_LeftTriggerAxis, T >= 350 && T < 388 ? 1.f : Flex);
+        Axis(EKeys::Gamepad_LeftTriggerAxis, T >= 308 && T < 346 ? 1.f : Flex);
         Axis(EKeys::Gamepad_RightTriggerAxis, Flex);
-        const bool Left = (T >= 162 && T < 191) || (T >= 350 && T < 388);
+        const bool Left = (T >= 162 && T < 191) || (T >= 308 && T < 346);
         Axis(EKeys::Gamepad_LeftX, Left ? -1.f : T >= 197 && T < 242 ? 1.f : 0.f);
         Axis(EKeys::Gamepad_RightY, T >= 251 && T < 291 ? -1.f : T >= 300 && T < 328 ? 1.f : 0.f);
-        Axis(EKeys::Gamepad_RightX, T >= 362 && T < 388 ? 1.f : 0.f);
+        Axis(EKeys::Gamepad_RightX, T >= 320 && T < 346 ? 1.f : 0.f);
         if (T < -20)
         {
             return;

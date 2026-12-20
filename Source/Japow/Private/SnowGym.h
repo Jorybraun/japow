@@ -5,6 +5,8 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "SnowRun.h"
+#include "FilmerFollow.h"
+#include "AirStyle.h"
 #include "SnowGym.generated.h"
 
 class ASnowCourse;
@@ -68,5 +70,9 @@ private:
     float DepthScale = 1.f;
     float Accumulator = 0.f;
     float StateTimer = 0.f;
-    float FollowYaw = 0.f;
+    JapowSim::FilmerFollow Filmer;
+    JapowSim::AirStyle Style;
+    JapowSim::AirStyleInput AirInput;
+    UPROPERTY()
+    TObjectPtr<class UPowderAudio> SkiAudio;
 };
