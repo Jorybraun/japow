@@ -4,6 +4,13 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 
+namespace
+{
+// Compact fragments below this radius travel ballistically. The bow wave
+// and expanding mist start above it, so all three can share the puff pool.
+constexpr float MinMistRadius = 0.055f;
+}
+
 void ASnowCourse::BuildSpray()
 {
     if (!SprayMaterial)
@@ -49,12 +56,32 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
     {
         return;
     }
+    const FVector Gravity = GetActorQuat().UnrotateVector(FVector(0., 0., -9.81));
+    const float MistDrag = FMath::Exp(-3.f * Dt);
+    const float ChunkDrag = FMath::Exp(-0.9f * Dt);
     for (auto& Puff : Puffs)
     {
         Puff.Age += Dt;
         Puff.Point += Puff.Velocity * Dt;
-        Puff.Velocity *= FMath::Exp(-3.f * Dt);
-        Puff.Velocity.Z -= 4.5f * Dt;
+        if (Puff.Radius >= MinMistRadius)
+        {
+            Puff.Velocity *= MistDrag;
+            Puff.Velocity.Z -= 4.5f * Dt;
+        }
+        else if (!Puff.Velocity.IsZero())
+        {
+            Puff.Velocity = Puff.Velocity * ChunkDrag + Gravity * Dt;
+            if (Puff.Velocity.Z <= 0.)
+            {
+                const float Surface = Field->Sample(Puff.Point.X, Puff.Point.Y).surface;
+                if (Puff.Point.Z <= Surface)
+                {
+                    Puff.Point.Z = Surface;
+                    Puff.Velocity = FVector::ZeroVector;
+                    Puff.Age = FMath::Max(Puff.Age, Puff.Lifetime - 0.10f);
+                }
+            }
+        }
     }
     Puffs.RemoveAllSwap([](const FPuff& Puff) { return Puff.Age >= Puff.Lifetime; });
     // Visual response only. A loaded, buried ski sheds a wake. Faster
@@ -102,17 +129,22 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
             + FVector::UpVector * (Ski.tailSink - Ski.sink - TipRise);
         const float Flux = FMath::Min(Ski.sink * Motion.speed, 4.f) + 7.f * Impact + 4.f * Skid;
         const int32 Count = FMath::FloorToInt(Flux * Loft * 32.f * Dt + MistRandom.FRand());
+        const float Wetness = FMath::Clamp(Snow.water / 0.04f, 0.f, 1.f);
+        const float ChunkShare = FMath::Lerp(0.08f, 0.55f, Wetness);
         for (int32 I = 0; I < Count && Puffs.Num() < 768; ++I)
         {
-            const float Lift = (1.7f + Impact * 5.2f + Skid * 2.8f) * Loft;
+            const bool bChunk = MistRandom.FRand() < ChunkShare;
+            const float Lift = bChunk ? 0.9f + Impact + Skid * 0.6f
+                : (1.7f + Impact * 5.2f + Skid * 2.8f) * Loft;
             const FVector Velocity = Forward * Motion.speed * MistRandom.FRandRange(0.49f, 0.91f)
                 + Out * MistRandom.FRandRange(0.6f, 4.5f) * Fan
                 + FVector::UpVector * Lift * MistRandom.FRandRange(0.6f, 1.35f);
             const FVector Source = MistRandom.FRand() < TailShare
                 ? Tail : Boot + Forward * MistRandom.FRandRange(-0.55f, 0.59f * Contact);
-            Puffs.Add(FPuff{Source, Velocity, 0.f,
-                static_cast<float>(Loft * MistRandom.FRandRange(0.40f, 0.77f)),
-                static_cast<float>(MistRandom.FRandRange(0.055f, 0.24f + Impact * 0.15f))});
+            const float Lifetime = bChunk ? 0.77f : Loft * MistRandom.FRandRange(0.40f, 0.77f);
+            const float Radius = bChunk ? FMath::Lerp(0.035f, 0.05f, Wetness)
+                : MistRandom.FRandRange(MinMistRadius, 0.24f + Impact * 0.15f);
+            Puffs.Add(FPuff{Source, Velocity, 0.f, Lifetime, Radius});
         }
     }
 }
