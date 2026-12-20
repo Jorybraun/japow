@@ -35,7 +35,10 @@ void PowderAudioSynth::Advance(const SkiMotion& motion, const SnowField& snow, f
         const float contact = std::sqrt(speed * AudioLevel(ski.load / 650.f));
         const float sink = AudioLevel(ski.sink / 0.45f);
         const float edge = AudioLevel(std::abs(ski.edge) / 0.8f);
-        const float slip = AudioLevel(std::abs(ski.slip) / 0.45f);
+        // Estimate shear power per ski. A pivot with little resistance
+        // should stay quiet even when the other ski is scrubbing hard.
+        const float slipSpeed = motion.speed * std::sin(ski.slip);
+        const float shear = std::sqrt(AudioLevel(ski.lateral * slipSpeed / 1600.f));
         const auto surface = snow.Sample(motion.x + ski.offsetX, motion.y + ski.offsetY);
         // Denser snow adds weight to the wash. Free water damps the
         // bright edge noise independently of packing or ski load.
@@ -43,7 +46,7 @@ void PowderAudioSynth::Advance(const SkiMotion& motion, const SnowField& snow, f
         const float wet = AudioLevel(surface.water / 0.04f);
         voice.washTarget = contact * (1.f + 0.35f * dense) * (0.12f + 0.16f * sink + 0.19f * power);
         voice.hissTarget = contact * (1.f - 0.65f * wet) * (1.f - 0.85f * sink)
-                         * (0.03f + 0.10f * edge + 0.25f * slip + 0.10f * power);
+                         * (0.03f + 0.10f * edge + 0.35f * shear);
 
         // Retain short contacts even when several physics steps precede a refill.
         const float closing = side == 0 ? motion.leftSinkRate : motion.rightSinkRate;
