@@ -14,7 +14,6 @@
 namespace
 {
 constexpr float PhysicsStep = 1.f / 120.f;
-constexpr float Spacing = 0.04f;
 const TCHAR* const Settings[] = {
     TEXT("Snow depth"), TEXT("Planing lift"), TEXT("Sink damping"),
     TEXT("Lateral drag"), TEXT("Turn rebound"), TEXT("Tip dive threshold")
@@ -63,72 +62,22 @@ void ASnowSkier::BeginPlay()
     ReturnToTop();
 }
 
-FVector2D ASnowSkier::Foot(int Side) const
-{
-    const float Yaw = Motion.heading + Motion.slip;
-    const FVector2D Right(-FMath::Sin(Yaw), FMath::Cos(Yaw));
-    return FVector2D(Motion.x, Motion.y) + Right * (Side == 0 ? -0.2 : 0.2);
-}
-
-JapowSim::SkiContact ASnowSkier::Contact(int Side) const
-{
-    const auto Center = Foot(Side);
-    const float Yaw = Motion.heading + Motion.slip;
-    const FVector2D Offset = FVector2D(FMath::Cos(Yaw), FMath::Sin(Yaw)) * 0.72;
-    const auto Tip = Course->Sample(Center + Offset);
-    const auto Boot = Course->Sample(Center);
-    const auto Tail = Course->Sample(Center - Offset);
-    // Approximate distributed support with the boot weighted twice as heavily as either end.
-    auto Mean = [](float A, float B, float C) { return (A + 2 * B + C) * 0.25f; };
-    return {Mean(Tip.surface, Boot.surface, Tail.surface), Mean(Tip.depth, Boot.depth, Tail.depth),
-            Mean(Tip.density, Boot.density, Tail.density), Mean(Tip.water, Boot.water, Tail.water),
-            Mean(Tip.compaction, Boot.compaction, Tail.compaction)};
-}
-
 void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 {
-    const FVector2D Previous[] = {Foot(0), Foot(1)};
-    const auto Left = Contact(0);
-    const auto Right = Contact(1);
-    Motion.Step(PhysicsStep, Input, Left, Right);
-
-    // Sink is measured from the snow before the cut. Subtracting it from the
-    // resulting rut would lower the ski twice and can push it through the bed.
-    for (int Side = 0; Side < 2; ++Side)
+    Run.Advance(PhysicsStep, Input, Course->Snow());
+    const auto& Motion = Run.motion;
+    if (Run.enteredTrack)
     {
-        const auto Snow = Course->Sample(Foot(Side));
-        const float Sink = Side == 0 ? Motion.leftSink : Motion.rightSink;
-        SkiHeight[Side] = Snow.surface - FMath::Min(Sink, Snow.depth);
-    }
-
-    // Check ahead of both shovels before either ski edits the field.
-    const FVector2D Ahead(FMath::Cos(Motion.heading), FMath::Sin(Motion.heading));
-    const bool bTracked = Course->Sample(Foot(0) + Ahead * 0.75).compaction > 0.02f ||
-                          Course->Sample(Foot(1) + Ahead * 0.75).compaction > 0.02f;
-    if (bTracked && !bWasTracked)
-    {
-        ++Crossings;
         UE_LOG(LogTemp, Display, TEXT("JAPOW existing track ahead at %.2f m"), Motion.x);
     }
-    bWasTracked = bTracked;
-
-    for (int Side = 0; Side < 2; ++Side)
+    if (Run.plantedThisStep)
     {
-        const FVector2D Travel = Foot(Side) - Previous[Side];
-        const float Distance = Travel.Size();
-        if (Distance < UE_SMALL_NUMBER)
-        {
-            continue;
-        }
-        // Carry the fraction across fixed steps, including when speed is below one stamp per tick.
-        float& Next = DistanceToStamp[Side];
-        while (Next <= Distance)
-        {
-            Course->Stamp(Previous[Side] + Travel * (Next / Distance), Motion.heading + Motion.slip,
-                          Side == 0 ? Motion.leftSink : Motion.rightSink);
-            Next += Spacing;
-        }
-        Next -= Distance;
+        Course->MarkTrack(FVector2D(Motion.pole.x, Motion.pole.y));
+        UE_LOG(LogTemp, Display, TEXT("JAPOW pole %d at %.2f m, %.1f N"), Motion.pole.side, Motion.x, Motion.pole.support);
+    }
+    for (const auto& Ski : Motion.skis)
+    {
+        Course->MarkTrack(FVector2D(Motion.x + Ski.offsetX, Motion.y + Ski.offsetY));
     }
     if (Motion.x >= 398.f)
     {
@@ -138,10 +87,11 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 
 void ASnowSkier::UpdatePose(float DeltaSeconds)
 {
+    const auto& Motion = Run.motion;
     const float Mid = Course->Sample(FVector2D(Motion.x, Motion.y)).surface;
     const FVector Pivot(Motion.x, Motion.y, Mid);
     SetActorLocationAndRotation(Course->WorldPoint(Pivot), Course->GetActorRotation());
-    Rig->Pose(Motion, SkiHeight[0] - Mid, SkiHeight[1] - Mid);
+    Rig->Pose(Motion, Motion.skis[0].height - Mid, Motion.skis[1].height - Mid);
 
     FollowYaw = FMath::FInterpTo(FollowYaw, Motion.heading * 0.46f, DeltaSeconds, 4.f);
     const FVector Aim(FMath::Cos(FollowYaw), FMath::Sin(FollowYaw), 0);
@@ -165,21 +115,22 @@ JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
     const float Aft = -Axis(EKeys::Gamepad_LeftY, EKeys::S, EKeys::W);
     const float Trigger = Player.GetInputAnalogKeyState(Steer < 0 ? EKeys::Gamepad_LeftTriggerAxis :
                                                                   EKeys::Gamepad_RightTriggerAxis);
-    const float Brake = FMath::Max(FMath::Abs(Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX)),
-                                  -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+    const float Sweep = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
+    const float Brake = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
+    const float Drift = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
     return {Steer, Aft, Player.IsInputKeyDown(EKeys::LeftShift) ? 1.f : Trigger,
-            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f)};
+            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f), Drift};
 }
 
 float& ASnowSkier::Parameter(int Index)
 {
     switch (Index)
     {
-    case 1: return Motion.planingLift;
-    case 2: return Motion.sinkDamping;
-    case 3: return Motion.lateralDrag;
-    case 4: return Motion.turnRebound;
-    case 5: return Motion.tipDiveThreshold;
+    case 1: return Run.motion.planingLift;
+    case 2: return Run.motion.sinkDamping;
+    case 3: return Run.motion.lateralDrag;
+    case 4: return Run.motion.turnRebound;
+    case 5: return Run.motion.tipDiveThreshold;
     default: return DepthScale;
     }
 }
@@ -201,19 +152,14 @@ void ASnowSkier::ReturnToTop()
     {
         Values[I] = Parameter(I);
     }
-    Motion = JapowSim::SkiMotion{};
+    Run.Begin(Course->Snow());
     for (int I = 0; I < SettingCount; ++I)
     {
         Parameter(I) = Values[I];
     }
     FollowYaw = 0;
-    DistanceToStamp[0] = DistanceToStamp[1] = 0;
-    SkiHeight[0] = Course->Sample(Foot(0)).surface;
-    SkiHeight[1] = Course->Sample(Foot(1)).surface;
     Accumulator = 0;
-    bWasTracked = false;
     bMoving = false;
-    Crossings = 0;
     UpdatePose(0);
 }
 
@@ -239,7 +185,7 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
         Course->ResetSnow(bWet, DepthScale);
         ReturnToTop();
     }
-    if (Pressed(EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom) && Motion.x < 398.f)
+    if (Pressed(EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom) && Run.motion.x < 398.f)
     {
         bMoving = !bMoving;
     }
@@ -315,15 +261,26 @@ void ASnowSkier::Tick(float DeltaSeconds)
 
 void ASnowSkier::WriteState() const
 {
+    const auto& Motion = Run.motion;
     const auto Snow = Course->Sample(FVector2D(Motion.x, Motion.y));
+    auto SkiState = [](const JapowSim::SkiBlade& Ski)
+    {
+        return FString::Printf(
+            TEXT("{\"yaw\":%.5f,\"edge\":%.5f,\"slip\":%.5f,\"load\":%.2f,\"grip\":%.2f,")
+            TEXT("\"tipClearance\":%.5f,\"bootSink\":%.5f,\"tailSink\":%.5f,\"drag\":%.2f}"),
+            Ski.yaw, Ski.edge, Ski.slip, Ski.load, Ski.grip, Ski.tipClearance, Ski.sink, Ski.tailSink, Ski.drag);
+    };
     const FString State = FString::Printf(
         TEXT("{\"mode\":\"ski\",\"trick\":null,\"trickId\":null,\"x\":%.3f,\"y\":%.3f,")
         TEXT("\"speed\":%.3f,\"heading\":%.3f,\"depth\":%.3f,\"pitch\":%.3f,")
         TEXT("\"leftSink\":%.3f,\"rightSink\":%.3f,\"density\":%.2f,\"water\":%.3f,")
-        TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d}"),
+        TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d,")
+        TEXT("\"left\":%s,\"right\":%s,\"hipHeight\":%.4f,\"poleSide\":%d,\"poleForce\":%.2f,\"plants\":%d}"),
         Motion.x, Motion.y, Motion.speed, Motion.heading, Snow.depth, Motion.pitch,
         Motion.leftSink, Motion.rightSink, Snow.density, Snow.water,
-        bMoving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Crossings);
+        bMoving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Run.crossings,
+        *SkiState(Motion.skis[0]), *SkiState(Motion.skis[1]), Motion.hipHeight,
+        Motion.pole.side, Motion.pole.support, Run.plants);
     FFileHelper::SaveStringToFile(State, *(FPaths::ProjectSavedDir() / TEXT("SkiState.json")),
                                   FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
@@ -337,7 +294,7 @@ void ASnowGymHUD::DrawHUD()
         return;
     }
     auto* Course = Skier->Course.Get();
-    const auto& Motion = Skier->Motion;
+    const auto& Motion = Skier->Run.motion;
     const auto Snow = Course->Sample(FVector2D(Motion.x, Motion.y));
     const FLinearColor Accent(1.f, 0.42f, 0.25f);
     const float Scale = FMath::Clamp(Canvas->SizeY / 820.f, 0.75f, 1.5f);

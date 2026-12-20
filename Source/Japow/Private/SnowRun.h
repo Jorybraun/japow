@@ -21,6 +21,8 @@ private:
     float distanceToStamp[2]{};
     bool wasTracked = false;
     bool armed = false;
+    int lastPlant = -1;
+    float initialSupport = 0.f;
     float plantAge = 0.f;
     float swingTime = 0.f;
     void AdvancePole(float dt, const SkiInput& input, SnowField& field);

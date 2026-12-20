@@ -129,9 +129,8 @@ JapowSim::SnowSample ASnowCourse::Sample(const FVector2D& Position) const
     return Field->Sample(Position.X, Position.Y);
 }
 
-void ASnowCourse::Stamp(const FVector2D& Position, float Heading, float Depth)
+void ASnowCourse::MarkTrack(const FVector2D& Position)
 {
-    Field->Stamp(Position.X, Position.Y, Heading, Depth);
     // Include neighbouring tiles when a berm straddles a seam.
     for (double X : {Position.X - 0.5, Position.X + 0.5})
     {
