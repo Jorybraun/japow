@@ -141,7 +141,7 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
 
 // Rectangular patch, with the cross-slope dimension contiguous in memory.
 void DrawGrid(UProceduralMeshComponent* Mesh, int32 Width, const TArray<FVector>& Points,
-              const TArray<FColor>& Colors)
+              const TArray<FColor>& Colors, const JapowSim::SnowField* Mountain = nullptr)
 {
     const int32 Height = Points.Num() / Width;
     TArray<FVector> Normals;
@@ -150,6 +150,17 @@ void DrawGrid(UProceduralMeshComponent* Mesh, int32 Width, const TArray<FVector>
     {
         const int32 Row = Index / Width;
         const int32 Col = Index % Width;
+        if (Mountain && (Row <= 1 || Col <= 1 || Row >= Height - 2 || Col >= Width - 2))
+        {
+            // Use the same slope on both sides of every tile boundary.
+            // The vertical skirt must never enter a surface normal.
+            const float X = Points[Index].X * 0.01;
+            const float Y = Points[Index].Y * 0.01;
+            const float Dx = Mountain->Sample(X + 0.1f, Y).surface - Mountain->Sample(X - 0.1f, Y).surface;
+            const float Dy = Mountain->Sample(X, Y + 0.1f).surface - Mountain->Sample(X, Y - 0.1f).surface;
+            Normals.Add(FVector(-Dx, -Dy, 0.2).GetSafeNormal());
+            continue;
+        }
         const FVector Along = Points[Index + (Row < Height - 1 ? Width : 0)]
                             - Points[Index - (Row > 0 ? Width : 0)];
         const FVector Across = Points[Index + (Col < Width - 1 ? 1 : 0)]
@@ -383,7 +394,7 @@ void ASnowCourse::UpdateMountainTile(FIntPoint Cell, UProceduralMeshComponent* M
             Colors.Add(SnowColor(Snow, View, *Field, X, Y));
         }
     }
-    DrawGrid(Mesh, Width, Points, Colors);
+    DrawGrid(Mesh, Width, Points, Colors, Field.Get());
     UpdateCornice(Mesh, Cell.X * MountainTile, Cell.Y * MountainTile, Detailed.Contains(MountainIndex(Cell)));
 }
 
