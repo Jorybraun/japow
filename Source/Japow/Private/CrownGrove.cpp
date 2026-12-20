@@ -2,18 +2,20 @@
 #include "SnowField.h"
 #include "JapanVillage.h"
 #include "MountainForest.h"
+#include "MountainDrops.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 
 namespace
 {
-// A single vertex-coloured mesh for the distant ridges and the birch stand.
+// A single vertex-coloured mesh for the distant ridges and village.
 // All points are in the same slope-relative metres as the ski contacts.
 struct FGrove
 {
     TArray<FVector> Points;
     TArray<FColor> Colors;
     TArray<int32> Faces;
-    FRandomStream Random{97};
 
     void Quad(FVector A, FVector B, FVector C, FVector D, FColor Low, FColor High)
     {
@@ -58,12 +60,6 @@ struct FGrove
         }
     }
 
-    void Limb(FVector A, FVector B, double Base, double Tip, FColor Bark)
-    {
-        const FVector W = FVector::CrossProduct(B - A, FVector::ForwardVector).GetSafeNormal();
-        Quad(A - W * Base, A + W * Base, B + W * Tip, B - W * Tip, Bark, Bark);
-    }
-
     // Find exposed cross-slope cuts in the Blender grid. The snow lip
     // projects beyond the edge while the upper face remains rideable.
     void Cornice(const JapowSim::SnowField& Field, int X, int StartY)
@@ -94,58 +90,76 @@ struct FGrove
             }
         }
     }
+};
 
-    void Spruce(FVector Root, double Height)
+const MountainForest::FLibrary& TreeLibrary()
+{
+    static const auto Library = []
     {
-        const FVector Up(-0.407, 0., 0.914);
-        const FColor Ink(18, 12, 27), Fir(34, 32, 49), Snow(231, 215, 214);
-        Limb(Root, Root + Up * Height, Height * 0.016, 0.02, Ink);
-        for (int Tier = 0; Tier < 7; ++Tier)
+        const FString Path = FPaths::ProjectContentDir() / TEXT("Mountain/WinterCanopy.bin");
+        TArray<uint8> Bytes;
+        if (FFileHelper::LoadFileToArray(Bytes, *Path))
         {
-            const double Rise = 0.22 + 0.12 * Tier;
-            const FVector Apex = Root + Up * (Height * Rise);
-            for (int Sign : {-1, 1})
+            auto Result = MountainForest::Decode({Bytes.GetData(), static_cast<size_t>(Bytes.Num())});
+            if (!Result[0].Vertices.empty())
             {
-                const double Span = Height * (0.18 - Tier * 0.021) * Random.FRandRange(0.8f, 1.2f);
-                const FVector End = Apex + FVector(0., Sign * Span, 0.) - Up * (Span * 0.52);
-                Limb(Apex, End, Span * 0.34, Span * 0.09, Fir);
-                const FVector Cap = Up * (Span * 0.18) - FVector(0.05, 0., 0.);
-                Limb(Apex + Cap, End + Cap, Span * 0.22, Span * 0.13, Snow);
+                UE_LOG(LogTemp, Display, TEXT("JAPOW loaded Blender canopy, 6 trees x 3 LODs"));
+                return Result;
             }
+        }
+        UE_LOG(LogTemp, Error, TEXT("Missing or invalid tree meshes %s"), *Path);
+        return MountainForest::FLibrary{};
+    }();
+    return Library;
+}
+
+struct FStandMesh
+{
+    TArray<FVector> Points;
+    TArray<FColor> Colors;
+    TArray<int32> Faces;
+
+    template<class Surface>
+    void Plant(const MountainForest::FTree& Tree, int Level, Surface Ground)
+    {
+        const auto& Model = TreeLibrary()[Tree.Variant * 3 + Level];
+        const int32 Base = Points.Num();
+        const double Z = Ground(Tree.X, Tree.Y);
+        const double Scale = Tree.Scale * .001;
+        const double C = Scale * FMath::Cos(Tree.Yaw);
+        const double S = Scale * FMath::Sin(Tree.Yaw);
+        for (const auto& V : Model.Vertices)
+        {
+            const double X = C * V.X - S * V.Y;
+            const double Y = S * V.X + C * V.Y;
+            const double Up = Scale * V.Z;
+            // Fit the drift to fresh snow. Keep the trunk world vertical
+            // by undoing the course's -24 degree pitch after yaw.
+            const FVector Point = V.Well
+                ? FVector(Tree.X + X, Tree.Y + Y, Ground(Tree.X + X, Tree.Y + Y) + Up)
+                : FVector(Tree.X + .913545 * X - .406737 * Up, Tree.Y + Y,
+                          Z + .406737 * X + .913545 * Up);
+            Points.Add(Point * 100.);
+            Colors.Emplace(V.R, V.G, V.B);
+        }
+        // Blender uses counter-clockwise outward faces. DrawGrid and the
+        // course material use clockwise winding in slope coordinates.
+        for (size_t I = 0; I < Model.Indices.size(); I += 3)
+        {
+            Faces.Add(Base + Model.Indices[I]);
+            Faces.Add(Base + Model.Indices[I + 2]);
+            Faces.Add(Base + Model.Indices[I + 1]);
         }
     }
 
-    void Birch(FVector Root, double Height)
+    void Upload(UProceduralMeshComponent* Mesh) const
     {
-        const FColor Ink(11,8,17);
-        const FColor Snow(230,208,196);
-        const FVector Vertical(-0.407, Random.FRandRange(-0.17f,0.17f), 0.914);
-        FVector Start = Root;
-        const double Radius = Height * 0.013;
-        for (int I = 0; I < 9; ++I)
+        if (Points.IsEmpty())
         {
-            const double Width = Radius * (1. - I / 10.);
-            const FVector End = Start + Vertical * (Height / 9.) +
-                FVector(0., Random.FRandRange(-0.12f,0.12f), 0.);
-            Limb(Start, End, Width, Width * 0.92, Ink);
-            const FVector Frost(-0.04, Width * 0.19, 0.);
-            Limb(Start + Frost, FMath::Lerp(Start, End, 0.91) + Frost, Width * 0.57, Width * 0.61, Snow);
-            if (I >= 2)
-            {
-                for (int Sign : {-1,1})
-                {
-                    const double Span = Height * Random.FRandRange(0.07f,0.21f) * (1. - I / 12.);
-                    const FVector Elbow = End + FVector(-0.1, Sign * Span, Span * 0.48);
-                    const FVector Bud = Elbow + FVector(-0.2, Sign * Span * 0.7, Span * 0.95);
-                    Limb(End, Elbow, Width * 0.47, Width * 0.22, Ink);
-                    Limb(Elbow, Bud, Width * 0.24, 0.008, Ink);
-                    Limb(Elbow, Elbow + Vertical * Span, Width * 0.15, 0.006, Ink);
-                    const FVector Cap(-0.035,0., Width * 0.52);
-                    Limb(End + Cap, Elbow + Cap, Width * 0.52, Width * 0.44, Snow);
-                }
-            }
-            Start = End;
+            Mesh->ClearAllMeshSections();
+            return;
         }
+        Mesh->CreateMeshSection(0, Points, Faces, {}, {}, Colors, {}, false);
     }
 };
 }
@@ -179,8 +193,8 @@ void ASnowCourse::BuildGrove()
         Skyline = MakeMesh();
         Skyline->SetCastShadow(false);
         Skyline->CreateMeshSection(0, Grove.Points, Grove.Faces, {}, {}, Grove.Colors, {}, false);
-        Glade = MakeMesh();
-        Glade->SetCastShadow(false);
+        Stands.SetNum(MountainForest::Rows * MountainForest::Columns);
+        StandKeys.Init(FIntVector(-1, -1, -1), Stands.Num());
         FGrove Village;
         BuildJapanVillage(Village);
         const float X = Field->Length() - 2.f;
@@ -193,12 +207,40 @@ void ASnowCourse::BuildGrove()
         return;
     }
     BuildJapanVillage(Grove);
-    MountainForest::Append(Grove, [this](double X, double Y)
+    auto Bank = [this](double X, double Y)
     {
         const float Edge = Field->Sample(X, Y < 0. ? -15.f : 15.f).surface;
         const double Relief = FMath::PerlinNoise2D(FVector2D(X * 0.044, Y * 0.097));
         return Edge - 0.25 + (FMath::Abs(Y) - 14.8) * (0.34 + Relief * 0.63);
-    });
+    };
+    // Static stands on the short Three Crowns banks. Split by row groups
+    // so the camera can cull trees behind it independently of the sky.
+    std::mt19937 Sites(97);
+    for (int Row = 0; Row < 45; Row += 5)
+    {
+        FStandMesh Trees;
+        for (int Site = Row * 10; Site < (Row + 5) * 10; ++Site)
+        {
+            std::minstd_rand Shape(Sites());
+            auto Unit = [&]() { return std::generate_canonical<double, 24>(Shape); };
+            if (Unit() >= .8)
+            {
+                continue;
+            }
+            const double X = 4. * (Site / 10) + .5 + 3. * Unit();
+            const double Distance = 17. + 4. * ((Site / 2) % 5) + 3. * Unit();
+            const double Y = Site % 2 ? Distance : -Distance;
+            const bool bSpruce = Unit() < .35;
+            const int Variant = (bSpruce ? 3 : 0) + int(Shape() % 3);
+            // All LODs fit a 5 m radius at unit scale. Keep the entire
+            // crown clear of the skiable strip, including at maximum yaw.
+            const double Scale = FMath::Min(.67 + .58 * Unit(), (Distance - 15.) / 5.);
+            Trees.Plant({X, Y, Scale, Unit() * UE_DOUBLE_PI * 2., Variant}, Distance < 25. ? 1 : 2, Bank);
+        }
+        auto* Stand = MakeMesh();
+        Stand->SetCastShadow(false);
+        Trees.Upload(Stand);
+    }
     auto* Mesh = MakeMesh();
     Mesh->SetCastShadow(false);
     Mesh->CreateMeshSection(0, Grove.Points, Grove.Faces, {}, {}, Grove.Colors, {}, false);
@@ -206,40 +248,36 @@ void ASnowCourse::BuildGrove()
 
 void ASnowCourse::UpdateGlade(const FVector2D& Position)
 {
-    // Seed each stand in mountain coordinates so traversing a cell twice
-    // places the same trunks, independent of snow edits or approach direction.
-    FGrove Trees;
     const FIntPoint Origin(FMath::FloorToInt(Position.X / 16.), FMath::FloorToInt(Position.Y / 16.));
-    for (int32 I = Origin.X - 3; I <= Origin.X + 6; ++I)
+    auto Ground = [this](double X, double Y) { return Field->Undisturbed(X, Y).surface; };
+    for (int I = Origin.X - MountainForest::Behind; I <= Origin.X + MountainForest::Ahead; ++I)
     {
-        for (int32 J = Origin.Y - 5; J <= Origin.Y + 5; ++J)
+        for (int J = Origin.Y - MountainForest::Across; J <= Origin.Y + MountainForest::Across; ++J)
         {
-            Trees.Random.Initialize(HashCombineFast(GetTypeHash(I), GetTypeHash(J)));
-            const auto Site = Field->Mountain()->At(I * 16.f, J * 16.f);
-            const bool bRidge = Site.biome == JapowSim::HokkaidoBiome::VolcanicRidge;
-            const int32 Count = bRidge ? Trees.Random.RandRange(0, 1) : Trees.Random.RandRange(1, 4);
-            for (int32 K = 0; K < Count; ++K)
+            const int Slot = MountainForest::Slot(I, J);
+            const int Lod = MountainForest::Level(I, J, Position.X, Position.Y);
+            const FIntVector Key(I, J, Lod);
+            if (StandKeys[Slot] == Key)
             {
-                const float X = I * 16.f + Trees.Random.FRandRange(1.f, 15.f);
-                const float Y = J * 16.f + Trees.Random.FRandRange(1.f, 15.f);
-                if (X < 0.f || X > Field->Length() - 25.f || FMath::Abs(Y) > Field->HalfWidth()
-                    || FMath::Abs(Y - 5.f * FMath::Sin(X / 28.f)) < 5.f)
+                continue;
+            }
+            StandKeys[Slot] = Key;
+            FStandMesh Trees;
+            MountainForest::Stand(*Field->Mountain(), I, J, JapowMountain::Drops,
+                [&](const MountainForest::FTree& Tree)
+                {
+                    Trees.Plant(Tree, Lod, Ground);
+                });
+            if (!Stands[Slot])
+            {
+                if (Trees.Points.IsEmpty())
                 {
                     continue;
                 }
-                const float Ground = Field->Undisturbed(X, Y).surface;
-                const FVector Root(X, Y, Ground - 0.6f);
-                const float Height = Trees.Random.FRandRange(6.f, 15.f);
-                if (Site.biome == JapowSim::HokkaidoBiome::EzoSpruce && K % 3 != 2)
-                {
-                    Trees.Spruce(Root, Height);
-                }
-                else
-                {
-                    Trees.Birch(Root, Height);
-                }
+                Stands[Slot] = MakeMesh();
+                Stands[Slot]->SetCastShadow(false);
             }
+            Trees.Upload(Stands[Slot]);
         }
     }
-    Glade->CreateMeshSection(0, Trees.Points, Trees.Faces, {}, {}, Trees.Colors, {}, false);
 }

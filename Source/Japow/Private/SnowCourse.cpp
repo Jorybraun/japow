@@ -360,7 +360,8 @@ void ASnowCourse::StreamMountain(const FVector2D& Position)
         }
         if (Next != Centre)
         {
-            UpdateGlade(Position);
+            // Keep LOD selection identical on revisits from either direction.
+            UpdateGlade(FVector2D(Next.X + .5, Next.Y + .5) * MountainTile);
         }
         Centre = Next;
     }

@@ -64,7 +64,8 @@ private:
     TSet<FIntPoint> ChangedCells;
     FIntPoint Centre = FIntPoint(-1000, -1000);
     UPROPERTY()
-    TObjectPtr<UProceduralMeshComponent> Glade;
+    TArray<TObjectPtr<UProceduralMeshComponent>> Stands;
+    TArray<FIntVector> StandKeys; // mountain cell X/Y and mesh LOD
     UPROPERTY()
     TObjectPtr<UProceduralMeshComponent> Skyline;
     void BuildSpray();
