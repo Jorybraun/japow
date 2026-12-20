@@ -7,6 +7,8 @@ Use Unreal Engine 5 on Windows. Follow a skier on two skis with an Xbox controll
 3. **Snow rendering.** Displace a near-field mesh from the same [persistent snow field](snow-gym/simulation-methods.md). Check trench walls and raised banks in side light. Compare restored tiles to resident copies.
 4. **Effects and sound.** Drive Niagara spray and surface audio from displaced mass and moisture. Require identical physics traces with effects on and off. Profile the [Windows T4](snow-gym/unreal-t4.md) at 1080p through peak spray and tile crossings. Target warm p99 frame time ≤16.67 ms.
 
+Before the carve, run the [powder balance and drag tests](snow-gym/powder-trim.md). Check that the skier can lighten the tips, ride through a dip and regain pressure smoothly. Measure how much speed the snow takes out of a straight descent.
+
 ## Snow Gate
 
 Record one timed controller carve. Reset the slope and replay it in both [presets](snow-physics-research.md) with identical terrain, depth map, mass, skis, starting pose, entry speed, seed and camera. Freeze weather and settlement. Let speed and line diverge after entry.
