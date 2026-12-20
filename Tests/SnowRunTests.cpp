@@ -124,11 +124,141 @@ void CheckRepeatedCarves(float direction, bool feather)
         if (run.plantedThisStep)
         {
             Require(run.motion.pole.side == (direction > 0.f ? 0 : 1), "Wrong hand on repeat");
-            Require(phase == (feather ? 40 : 60), "Plant missed release");
+            const int release = feather ? 40 : 60;
+            Require(phase > release && phase <= release + 12, "Plant missed edge change");
         }
-        Require(run.plants == (tick >= (feather ? 400 : 420)) + (tick >= (feather ? 540 : 560)),
-                "Expected one plant per arc");
+        if (turning && (!feather || phase < 40))
+        {
+            Require(!run.motion.pole.planted && run.motion.pole.reach < 0.5f, "Basket parked in front");
+        }
+        if (phase == 95)
+        {
+            Require(run.plants == 1 + (tick - 360) / 140, "Expected one plant per arc");
+        }
     }
+}
+
+void CheckCrownLine(int releaseTick, bool clear)
+{
+    SnowField field(true);
+    SnowRun run;
+    run.Begin(field);
+    run.ToggleMovement(field);
+    float first = 0.f;
+    float next = 0.f;
+    float exitSpeed = 0.f;
+    float maxY = 0.f;
+    bool flying = false;
+    bool returning = false;
+    for (int tick = 0; tick < 1900 && run.moving; ++tick)
+    {
+        SkiInput input;
+        input.flex = tick < releaseTick ? 1.f : 0.f;
+        if (tick >= 650 && tick < 950)
+        {
+            input.steer = 0.85f * std::sin((tick - 650) * 2.f * std::numbers::pi_v<float> / 300.f);
+        }
+        run.Advance(Tick, input, field);
+        const auto& m = run.motion;
+        Require(!m.hitBoundary && std::isfinite(m.hipHeight), "Unstable crown run");
+        if (m.x > 20.f && m.x < 50.f)
+        {
+            const bool unloaded = m.skis[0].load + m.skis[1].load == 0.f;
+            Require(m.speed > 5.f, "Lost momentum on the crowns");
+            if (flying && !unloaded)
+            {
+                if (!first)
+                {
+                    first = m.x;
+                }
+                else if (!next && m.x > 33.f)
+                {
+                    next = m.x;
+                }
+            }
+            flying = unloaded;
+        }
+        maxY = (std::max)(maxY, m.y);
+        returning |= m.x > 55.f && m.heading < -0.05f;
+        if (tick == 899)
+        {
+            exitSpeed = m.speed;
+        }
+    }
+    std::printf("Release %d first %.2f next %.2f exit %.2f m/s turn %.2f m\n",
+                releaseTick, first, next, exitSpeed, maxY);
+    Require(first > 27.f && first < 27.2f, "Entry missed the first shoulder");
+    Require(clear ? next > 40.f && next < 43.f : next > 33.f && next < 36.f,
+            "Pressure at first contact did not change next landing");
+    Require(run.touchedMiddle != clear && run.touchedLast && run.touchedFirst, "Wrong contact sequence");
+    bool tracked = false;
+    for (int x = 680; x <= 750; ++x)
+    {
+        for (int y = -12; y <= 12; ++y)
+        {
+            tracked |= field.Sample(x * 0.05f, y * 0.05f).compaction > 0.f;
+        }
+    }
+    Require(tracked != clear, "Skipped crown was stamped or touched crown stayed pristine");
+    Require(maxY > 3.f && returning && exitSpeed > 10.f, "Landing failed to link into the turn");
+    Require(run.AtEnd() && !run.moving && run.motion.speed == 0.f, "Missed the short finish");
+    run.ToggleMovement(field);
+    Require(run.moving && !run.touchedMiddle && !run.touchedFirst && !run.touchedLast, "Stale retry");
+    for (int i = 0; i < 120; ++i)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    Require(run.motion.x > 5.f && run.crossings > 0, "Retry did not cross the first approach");
+}
+
+void CheckBankFinish(float steer, int start, int duration)
+{
+    SnowField field(true);
+    SnowRun run;
+    run.Begin(field);
+    run.ToggleMovement(field);
+    for (int tick = 0; tick < 3500 && run.moving; ++tick)
+    {
+        const bool turn = tick >= start && tick < start + duration;
+        run.Advance(Tick, {turn ? steer : 0.f}, field);
+    }
+    const auto& m = run.motion;
+    const float clearance = m.hipHeight - field.Sample(m.x, m.y).surface;
+    std::printf("Finish steer %.2f y %.2f clearance %.3f m\n", steer, m.y, clearance);
+    Require(run.AtEnd() && clearance >= 0.4f, "Finish froze the skier underground");
+}
+
+void CheckRetry(bool wet)
+{
+    SnowField field;
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    run.motion.lateralDrag = 1.2f;
+    run.ToggleMovement(field);
+    for (int tick = 0; tick < 120 * 90 && run.moving; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    Require(run.AtEnd() && !run.moving && run.motion.speed == 0.f, "Run failed to stop at the bottom");
+    const float groove = field.Sample(20.f, 0.2f).compaction;
+    Require(groove > 0.f, "Missing first track");
+    run.ToggleMovement(field);
+    Require(run.moving && !run.AtEnd() && run.motion.x == 4.f, "One press did not retry");
+    Require(run.motion.lateralDrag == 1.2f && field.Sample(20.f, 0.2f).compaction == groove,
+            "Retry lost tuning or tracks");
+    for (int tick = 0; tick < 240 && run.moving; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    Require(run.moving && run.motion.x > 4.f && run.motion.speed > 0.f, "Retry stalled");
+    const float x = run.motion.x;
+    run.ToggleMovement(field);
+    Require(!run.moving && run.motion.x == x, "Pause reset the skier");
+    run.ToggleMovement(field);
+    Require(run.moving && run.motion.x == x, "Resume reset the skier");
+    run.Begin(field);
+    Require(!run.moving && run.motion.x == 4.f, "Manual return should wait at the top");
 }
 
 void CheckWallAndIdle(float side)
@@ -167,16 +297,24 @@ void CheckWallAndIdle(float side)
 
 int main()
 {
+    CheckCrownLine(452, true);
+    CheckCrownLine(480, true);
+    CheckCrownLine(552, false);
     for (float direction : {-1.f, 1.f})
     {
         CheckRepeatedCarves(direction, false);
         CheckRepeatedCarves(direction, true);
         CheckWallAndIdle(direction);
+        CheckBankFinish(0.7f * direction, 700, 310);
+        CheckBankFinish(0.7f * direction, 700, 240);
+        CheckBankFinish(0.7f * direction, 700, 260);
+        CheckBankFinish(direction, 960, 240);
     }
     for (bool wet : {false, true})
     {
         CheckLinkedTurns(wet, 1.f);
         CheckLinkedTurns(wet, -1.f);
         CheckRelease(wet);
+        CheckRetry(wet);
     }
 }

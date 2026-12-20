@@ -41,9 +41,45 @@ float TurnProfile(float x, float y)
     const float envelope = (std::max)(0.f, 1.f - t * t);
     return envelope * envelope * envelope;
 }
+
+struct Crown
+{
+    float x, y, length, width, rise;
+
+    float Height(float px, float py) const
+    {
+        const float u = (px - x) / length;
+        const float v = (py - y) / width;
+        const float shape = (std::max)(0.f, 1.f - u * u - v * v);
+        return rise * shape * shape;
+    }
+};
+
+constexpr Crown Crowns[] = {
+    {31.f, 0.f, 4.5f, 3.4f, 0.91f},
+    {36.f, 0.25f, 3.1f, 2.6f, 1.f},
+    {41.5f, -0.35f, 4.f, 3.2f, 0.60f}
+};
+
+float PillowLine(float x, float y)
+{
+    // Roll off a shelf onto the first shoulder. The slope vanishes at
+    // each rim, so both skis can leave and regain support continuously.
+    float height = 1.2f * Ramp((24.5f - x) / 1.8f);
+    for (const Crown& crown : Crowns)
+    {
+        height += crown.Height(x, y);
+    }
+    return height;
+}
 }
 
-SnowField::SnowField()
+bool SnowField::OnCrown(int index, float x, float y) const
+{
+    return pillowLine && index >= 0 && index < 3 && SnowGrid::Crowns[index].Height(x, y) > 0.05f;
+}
+
+SnowField::SnowField(bool pillows) : pillowLine(pillows)
 {
     Reset(false);
 }
@@ -71,7 +107,21 @@ void SnowField::Reset(bool wet, float depthScale)
             const float drift = std::sin(0.31f * x + 0.54f * y);
             const float rib = backSlope * Ramp((std::abs(y) - 10.f) / 3.f)
                             * Ramp((std::cos(0.34f * x - 0.22f * y) - 0.5f) * 2.f);
-            const float surface = offLane * (0.47f * roller + 0.12f * bump) + 0.16f * rib;
+            float surface = offLane * (0.47f * roller + 0.12f * bump) + 0.16f * rib;
+            if (pillowLine)
+            {
+                // Wind-loaded shoulders pinch in toward the drop and open
+                // into a wider bowl for the first linked turns. Bake once
+                // into the shared half-metre grid for sampling and shading.
+                const float throat = Ramp((x - 44.f) / 11.f);
+                const float edge = 3.1f + 6.f * throat + 0.65f * roller;
+                const float bank = Ramp((std::abs(y) - edge) / 5.4f);
+                const float lip = Ramp(0.47f + 0.46f * drift + 0.23f * bump);
+                surface += bank * (1.3f + 1.5f * lip + 1.15f * roller + 0.28f * bump);
+                // Fade the banks and cross-slope rollers into a common runout.
+                // Leave room to land and extend before the finish freezes the pose.
+                surface *= 1.f - Ramp((x - 104.f) / 22.f);
+            }
             const float pocket = TurnProfile(x, y) * std::sin(0.20f * (x - 42.5f) + 0.6f * y);
             const float cover = 1.2f + offLane * 0.28f * drift + 0.27f * pocket;
             const float depth = depthScale * std::lerp(cover, 0.08f, rib);
@@ -182,7 +232,7 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     }
     // Keep the roller analytic so coarse grid boundaries and newly allocated
     // tiles cannot introduce steps in slope or spikes in normal acceleration.
-    column.surface += 2.25f * TurnProfile(x, y);
+    column.surface += pillowLine ? PillowLine(x, y) : 2.25f * TurnProfile(x, y);
     // Interpolate conserved quantities before recovering the intensive ones.
     const float invDepth = column.depth > 0.f ? 1.f / column.depth : 0.f;
     return {column.surface, column.depth, column.mass * invDepth,

@@ -9,9 +9,11 @@ struct SkiContact
     float density = 0.0f;
     float water = 0.0f;
     float compaction = 0.0f;
+    unsigned region = 0; // optional terrain flags returned on loaded contact
 };
 
 constexpr float ContactArm = 0.72f;
+constexpr float CourseEnd = 398.f;
 
 struct SkiProfile
 {
@@ -27,6 +29,7 @@ struct SkiInput
     float edge = 0.f;
     float brake = 0.f;
     float sweep = 0.f; // signed tail sweep
+    float flex = 0.f; // both legs, 0 standing to 1 tucked
 };
 
 // Positions in metres, angles in radians, forces in N. Index 0 is the left leg.
@@ -48,6 +51,7 @@ struct SkiBlade
     float drag = 0.f;
     float tipClearance = 0.f; // signed clearance at the front contact strip
     float sink = 0.f;
+    float tailLoad = 0.f;
     float tailSink = 0.f;
     float legForce = 0.f;
 };
@@ -85,8 +89,11 @@ struct SkiMotion
     float torsoYaw = 0.f;
     float torsoRate = 0.f;
     float edgeEffort = 0.f;
-    float brakeEffort = 0.f;
+    float hipSetback = 0.f; // displacement behind the binding, m
+    float skid = 0.f;
+    float edgeCatch = 0.f; // roll induced by catching the uphill edge, rad
     float sweepEffort = 0.f;
+    float flexion = 0.f;
     float release = 0.f;
     float steeringWork = 0.f; // net internal yaw work, J
     float legWork = 0.f; // net work from both legs, J
@@ -100,6 +107,6 @@ struct SkiMotion
 
     SkiMotion();
     void Step(float dt, const SkiInput& input, const SkiContact& left, const SkiContact& right);
-    void StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2]);
+    unsigned StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2]);
 };
 }
