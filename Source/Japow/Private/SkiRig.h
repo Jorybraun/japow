@@ -6,14 +6,14 @@
 
 namespace JapowSim { struct SkiMotion; }
 
-// Lightweight articulated stand-in for measuring stance, clearance and turn timing.
+// Articulate the Blender pieces from the solved hip, boots, grips and pole tips.
 UCLASS()
 class USkiRig : public USceneComponent
 {
     GENERATED_BODY()
 
 public:
-    void Build();
+    void Build(bool bOtter);
     void Pose(const JapowSim::SkiMotion& Motion, float LeftHeight, float RightHeight);
 
 private:
@@ -34,6 +34,7 @@ private:
     UStaticMeshComponent* Shell = nullptr;
     UStaticMeshComponent* Pack = nullptr;
     UStaticMeshComponent* Hood = nullptr;
-    UStaticMeshComponent* Helmet = nullptr;
+    UStaticMeshComponent* Tail = nullptr;
+    UStaticMeshComponent* HeadMesh = nullptr;
     UStaticMeshComponent* Strap = nullptr;
 };

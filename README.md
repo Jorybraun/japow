@@ -6,7 +6,15 @@ The look is old-school 8mm/16mm analog ski film: soft halation, grain, slight ga
 
 It is being built with **Devin**, on a **Windows VM with an NVIDIA T4 GPU**, using Devin's **XBOX Development** plugin (Xbox CLI, Visual Studio, public GDK for Windows PC), and played with an **Xbox controller**. The working method follows @poteto's prompting workflow and the [devinworkshop.dev](https://www.devinworkshop.dev) game labs. This repo is the open starter for a recorded workshop, so you can follow along.
 
-## Play the Snow Gym on Windows
+## Play Three Crowns on Windows
+
+From the extracted Windows build, open Japow.exe. Press Enter, A / Cross or click at the prompt. Start straight and tuck with Left Ctrl or both triggers. Stay tucked through the first landing to touch the middle crown. On fresh snow, try releasing as the skis touch the first shoulder to travel farther.
+
+Link broad turns with the left stick or A/D. A shallow pull back raises the tips. Pull farther back with either stick, or hold S or Space, to sit behind the bindings and skid on both tails. Ease back to center to glide. To try a bad edge, turn hard with the inside trigger squeezed, then sweep the right stick against the turn. Center both sticks and release the trigger to recover. Fatigue and recovery between efforts do not yet affect subsequent leg force.
+
+Use F or B / Circle outside the tuning menu to return to fresh snow. The finish offers a one-press retry over your tracks. The 400 m regression slope is available with `-SnowGym`.
+
+### Build from source
 
 The first playable uses Unreal Engine 5.9, Visual Studio 2022 C++ Build Tools, Windows SDK 26100 and the .NET Framework 4.8 SDK. Run these commands in PowerShell from the repository root. Set `$ue` to the local engine installation.
 
@@ -16,9 +24,11 @@ $ue = "$env:USERPROFILE\Epic Games\UE_5.9\Engine"
 & "$ue\Binaries\Win64\UnrealEditor.exe" "$PWD\Japow.uproject" -game -windowed -ResX=1280 -ResY=720 -d3d12
 ```
 
-Press **Enter / A** to start or pause. Steer with **A/D** or the left stick. Move pressure forward or back with **W/S** or the same stick. Hold **Shift** or squeeze the inside trigger to tighten the carve. Use **Space** or deflect the right stick sideways or down to brake.
+Press **Enter / A** to start or pause. Steer with **A/D** or the left stick. Move pressure forward or back with **W/S** or the same stick. Hold **Shift** or squeeze the inside trigger to tighten the carve. Move the right stick sideways to sweep the tails.
 
-Turn right, link left across the centre and press **R / Y** to return to the top. Start a straight run to cross your first line. **P / X** switches between cold and wet snow and clears tracks. For half speed, launch with `-SkiSpeed=0.5`.
+At the bottom, press **Enter / A / Cross** once to ski again. Clicking while stopped at a prompt also starts or resumes skiing. **R / Y / Triangle** returns you to the top and waits. Your tracks stay in place so you can cross your first line. **P / X** switches between cold and wet snow and clears tracks. For half speed, launch with `-SkiSpeed=0.5`.
+
+For deterministic offscreen checks add `-RenderOffscreen -NoXInput -benchmark -fps=30 -LineCheck=Touch` or use `-LineCheck=Clear`. These Development runs send simulated gamepad events through the normal controls and log a 30 Hz trace through retry. Add `-LineFrames` to export PNGs under Saved. Move captures out between attempts. Physical input and streaming require separate checks.
 
 ### What to feel in a turn
 
