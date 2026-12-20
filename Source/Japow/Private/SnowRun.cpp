@@ -40,6 +40,13 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     auto& pole = motion.pole;
     plantedThisStep = false;
     pole.support = 0.f;
+    // Returning upright ends the previous carve, even during pole recovery.
+    // Feathering the trigger while still leaning must not rearm this hand.
+    const int outside = motion.lean > 0.f ? 0 : 1;
+    if (std::abs(motion.lean) <= 0.12f || lastPlant != outside)
+    {
+        lastPlant = -1;
+    }
     const float fx = std::cos(motion.heading);
     const float fy = std::sin(motion.heading);
     const float travel = motion.speed * dt;
@@ -71,11 +78,6 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     }
     // Prepare the outside hand during the arc. A falling edge effort or a
     // reversal starts contact while the old edges are still engaged.
-    const int outside = motion.lean > 0.f ? 0 : 1;
-    if (lastPlant != outside && std::abs(motion.lean) > 0.12f)
-    {
-        lastPlant = -1;
-    }
     if (pole.side < 0 && lastPlant != outside && std::abs(motion.lean) > 0.23f && motion.speed > 2.f)
     {
         pole.side = outside;

@@ -109,10 +109,24 @@ void CheckRelease(bool wet)
     Require(drop > 10.f && rise > 0.001f, "Release did not change pressure and tip clearance");
     Require(ease.plants == 1, "Trigger release should plant once");
 }
+
+void CheckRepeatedCarves()
+{
+    SnowField field;
+    SnowRun run;
+    run.Begin(field);
+    for (int tick = 0; tick < 640; ++tick)
+    {
+        const bool turning = (tick >= 360 && tick < 420) || (tick >= 500 && tick < 560);
+        run.Advance(Tick, {turning ? 0.85f : 0.f}, field);
+    }
+    Require(run.plants == 2, "Expected one outside pole plant on each right turn");
+}
 }
 
 int main()
 {
+    CheckRepeatedCarves();
     for (bool wet : {false, true})
     {
         CheckLinkedTurns(wet, 1.f);
