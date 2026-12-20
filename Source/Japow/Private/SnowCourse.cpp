@@ -72,12 +72,16 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
         {
             const float Across = Field.Undisturbed(X, Y - 0.5f).surface - Field.Undisturbed(X, Y + 0.5f).surface;
             const float Shadow = FMath::SmoothStep(-0.03f, 0.34f, Fall - Across * 0.65f);
-            const float Crest = FMath::SmoothStep(0.f, 0.65f, Snow.surface);
+            const float Crest = FMath::SmoothStep(0.18f, 0.9f, Snow.surface);
             const float Hollow = FMath::SmoothStep(0.f, 0.45f, FMath::Abs(Across) + FMath::Abs(Fall));
-            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.59f,0.64f,0.80f),
-                FLinearColor(1.f,0.94f,0.84f), Crest);
-            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.27f,0.23f,0.39f), Hollow * (1.f - Crest));
-            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.08f,0.06f,0.15f), Shadow);
+            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.32f,0.40f,0.58f),
+                FLinearColor(0.79f,0.71f,0.65f), Crest);
+            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.16f,0.14f,0.27f), Hollow * (1.f - Crest));
+            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.042f,0.026f,0.088f), Shadow);
+            // Transverse wind fluting and shallow surface grain. Heights
+            // and pressure remain determined by the snow contact field.
+            const float Drift = FMath::PerlinNoise2D(FVector2D(X * 1.7, Y * 0.64));
+            SnowLight *= 0.93f + Drift * 0.15f;
             return FMath::Lerp(SnowLight, FLinearColor(0.035f,0.021f,0.067f),
                 FMath::SmoothStep(0.f, 0.085f, Snow.compaction)).ToFColor(false);
         }

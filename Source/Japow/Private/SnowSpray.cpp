@@ -21,7 +21,7 @@ void ASnowCourse::BuildSpray()
             const float U = (X + 0.5f) * 2.f / Size - 1.f;
             const float V = (Y + 0.5f) * 2.f / Size - 1.f;
             const float Alpha = FMath::Square(FMath::Max(0.f, 1.f - U * U - V * V));
-            Pixels.Append({255, 248, 239, static_cast<uint8>(240 * Alpha)});
+            Pixels.Append({255, 248, 239, static_cast<uint8>(95 * Alpha)});
         }
     }
     UTexture2D* Cloud = UTexture2D::CreateTransient(Size, Size, PF_B8G8R8A8, NAME_None, Pixels);
@@ -86,21 +86,21 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
             Puffs.Add(FPuff{Lip, Curl, 0.f, 0.18f, Wave + 0.07f});
         }
         const float Flux = FMath::Min(Ski.sink * Motion.speed, 4.f) + 7.f * Impact + 4.f * Skid;
-        const int32 Count = FMath::FloorToInt(Flux * Loft * 60.f * Dt + MistRandom.FRand());
+        const int32 Count = FMath::FloorToInt(Flux * Loft * 32.f * Dt + MistRandom.FRand());
         for (int32 I = 0; I < Count && Puffs.Num() < 768; ++I)
         {
-            const float Lift = (2.6f + Impact * 9.f + Skid * 5.f) * Loft;
+            const float Lift = (1.7f + Impact * 5.2f + Skid * 2.8f) * Loft;
             const FVector Velocity = Forward * Motion.speed * MistRandom.FRandRange(0.49f, 0.91f)
                 + Out * MistRandom.FRandRange(0.6f, 4.5f)
                 + FVector::UpVector * Lift * MistRandom.FRandRange(0.6f, 1.35f);
             Puffs.Add(FPuff{Boot + Forward * MistRandom.FRandRange(-0.55f, 0.59f), Velocity, 0.f,
-                static_cast<float>(Loft * MistRandom.FRandRange(0.65f, 1.15f)),
-                static_cast<float>(MistRandom.FRandRange(0.08f, 0.32f + Impact * 0.20f))});
+                static_cast<float>(Loft * MistRandom.FRandRange(0.40f, 0.77f)),
+                static_cast<float>(MistRandom.FRandRange(0.055f, 0.24f + Impact * 0.15f))});
         }
     }
 }
 
-void ASnowCourse::DrawSpray(const FVector& CameraRight, const FVector& CameraUp)
+void ASnowCourse::DrawSpray(const FVector& CameraRight, const FVector& CameraUp, const FVector& CameraLocation)
 {
     if (!Plume)
     {
@@ -112,6 +112,7 @@ void ASnowCourse::DrawSpray(const FVector& CameraRight, const FVector& CameraUp)
         return;
     }
     Plume->SetVisibility(true);
+    const FVector Eye = GetActorTransform().InverseTransformPosition(CameraLocation);
     const FVector Right = GetActorQuat().UnrotateVector(CameraRight);
     const FVector Up = GetActorQuat().UnrotateVector(CameraUp);
     TArray<FVector> Points;
@@ -125,8 +126,15 @@ void ASnowCourse::DrawSpray(const FVector& CameraRight, const FVector& CameraUp)
     for (const auto& Puff : Puffs)
     {
         const float Life = Puff.Age / Puff.Lifetime;
-        const float Radius = 100.f * Puff.Radius * (1.f + 2.f * Life) * (1.f - Life * Life);
         const FVector Center = Puff.Point * 100.;
+        // Fade flecks that would otherwise expand into a screen-sized
+        // curtain as the chase camera flies through the wake.
+        const float NearFade = FMath::SmoothStep(230., 480., FVector::Distance(Eye, Center));
+        const float Radius = 100.f * Puff.Radius * NearFade * (1.f + Life) * (1.f - Life * Life);
+        if (Radius < 1.f)
+        {
+            continue;
+        }
         const int32 I = Points.Num();
         Points.Append({Center - (Right + Up) * Radius, Center + (Right - Up) * Radius,
                        Center + (Right + Up) * Radius, Center + (Up - Right) * Radius});

@@ -102,16 +102,16 @@ void ASnowSkier::UpdatePose(float DeltaSeconds)
     const FVector Side(-Aim.Y, Aim.X, 0.);
     const FVector Focus(Motion.x, Motion.y, Motion.hipHeight + 0.30);
     const FVector Desired = bCrowns
-        ? Course->WorldPoint(Focus - Aim * 4.9 + Side * 2.15 + FVector(0, 0, 1.94))
+        ? Course->WorldPoint(Focus - Aim * 5.05 + Side * 1.52 + FVector(0, 0, 2.04))
         : Course->WorldPoint(Pivot - Aim * 5.6 + FVector(0, 0, 2.7));
     const FVector Eye = DeltaSeconds > 0 ? FMath::VInterpTo(Camera->GetComponentLocation(), Desired,
                                                           DeltaSeconds, 12.f) : Desired;
     const FVector Target = bCrowns
-        ? Course->WorldPoint(Focus + Aim * 1.9 + Side * 0.32 + FVector(0, 0, 0.25))
+        ? Course->WorldPoint(Focus + Aim * 1.58 + Side * 0.22 - FVector(0, 0, 0.16))
         : Course->WorldPoint(Pivot + Aim * 1.5 + FVector(0, 0, 0.94));
     Camera->SetWorldLocationAndRotation(Eye, (Target - Eye).Rotation());
     Camera->SetFieldOfView((bCrowns ? 63.f : 68.f) + FMath::Min(Motion.speed * 0.45f, 10.f));
-    Course->DrawSpray(Camera->GetRightVector(), Camera->GetUpVector());
+    Course->DrawSpray(Camera->GetRightVector(), Camera->GetUpVector(), Eye);
 }
 
 JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
@@ -322,45 +322,41 @@ void ASnowGymHUD::DrawHUD()
     {
         const bool bCrowns = Skier->Course->Snow().HasPillows();
         const bool bAtEnd = Line.AtEnd();
-        FString Title = Line.motion.x > 4.f ? TEXT("Paused") : TEXT("JAPOW   /   Three Crowns");
-        FString Cue = TEXT("Hold left Ctrl or both triggers. Release on the first landing to clear the middle crown.");
-        if (!bCrowns)
-        {
-            Title = TEXT("Snow Gym");
-            Cue = TEXT("Steer with A / D or the left stick. Brake with Space or pull the right stick down.");
-        }
+        const bool bStart = Line.motion.x <= 4.f;
+        FString Title = bCrowns ? TEXT("Three Crowns") : TEXT("Snow Gym");
+        FString Cue = bCrowns ? TEXT("Tuck with both triggers or Ctrl") : TEXT("Steer with the left stick or A / D");
+        FString Detail = bCrowns ? TEXT("Release on impact to fly farther") : TEXT("Pull back or hold Space to skid");
         if (bAtEnd)
         {
             Title = TEXT("Run complete");
             if (Line.touchedFirst && Line.touchedLast)
             {
-                Title = Line.touchedMiddle ? TEXT("Three crowns linked") : TEXT("Middle crown skipped");
-                Cue = Line.touchedMiddle ? TEXT("Release on the first landing to carry farther.")
-                                         : TEXT("Stay tucked through the first landing to touch all three.");
+                Title = Line.touchedMiddle ? TEXT("All three linked") : TEXT("Middle cleared");
             }
-            if (bCrowns)
-            {
-                Cue += TEXT("     Fresh snow   F / B / Circle");
-            }
+            Cue = Line.touchedMiddle ? TEXT("Try releasing at first contact") : TEXT("Stay tucked for a lower line");
+            Detail = bCrowns ? TEXT("Fresh snow    B / Circle / F") : TEXT("Switch snow    X / Square / P");
         }
-        const FString Action = bAtEnd ? TEXT("Ride again") : TEXT("Ski");
-        const FString Keys = Action + TEXT("    Enter / A / Cross / click       Steer    A D / left stick       Skid    Space / stick down");
+        const FString Action = bAtEnd ? TEXT("Ride again") : bStart ? TEXT("Drop in") : TEXT("Resume");
         const float Unit = FMath::Min(Canvas->SizeX / 1280.f, Canvas->SizeY / 720.f);
-        const float Left = 48.f * Unit;
-        const float Top = Canvas->SizeY - 160.f * Unit;
-        DrawRect(FLinearColor(0.009f,0.006f,0.018f,0.87f), 0, Top, Canvas->SizeX, 160 * Unit);
-        DrawRect(FLinearColor(0.96f,0.035f,0.015f), Left, Top, 65 * Unit, 5 * Unit);
+        const float Left = Canvas->SizeX - 462.f * Unit;
+        const float Top = Canvas->SizeY - 277.f * Unit;
+        const FLinearColor Vermilion(0.8f,0.024f,0.009f);
+        DrawRect(FLinearColor(0.009f,0.006f,0.018f,0.90f), Left, Top, 405 * Unit, 232 * Unit);
+        DrawRect(Vermilion, Left, Top, 7 * Unit, 232 * Unit);
         auto Row = [&](const FString& Message, float Offset, float Size, FLinearColor Color)
         {
             UFont* Font = GEngine->GetMediumFont();
             float Width, Height;
             GetTextSize(Message, Width, Height, Font);
-            const float Scale = FMath::Min(Unit * Size, (Canvas->SizeX - 2 * Left) / FMath::Max(1.f, Width));
-            DrawText(Message, Color, Left, Top + Unit * Offset, Font, Scale);
+            const float Scale = Unit * FMath::Min(Size, 346.f / FMath::Max(1.f, Width));
+            DrawText(Message, Color, Left + 28 * Unit, Top + Unit * Offset, Font, Scale);
         };
-        Row(Title, 15, 1.8f, FLinearColor::White);
-        Row(Cue, 65, 1.2f, FLinearColor(0.87f,0.82f,0.86f));
-        Row(Keys, 111, 1.2f, FLinearColor(1.f,0.43f,0.27f));
+        Row(TEXT("J A P O W"), 14, 1.1f, FLinearColor(1.f,0.26f,0.13f));
+        Row(Title, 39, 2.55f, FLinearColor::White);
+        Row(Cue, 93, 1.34f, FLinearColor::White);
+        Row(Detail, 121, 1.34f, FLinearColor(0.80f,0.74f,0.82f));
+        DrawRect(Vermilion, Left + 19 * Unit, Top + 164 * Unit, 366 * Unit, 47 * Unit);
+        Row(Action + TEXT("     A / Cross / Enter / click"), 175, 1.4f, FLinearColor::White);
     }
     if (!Skier->bDebug)
     {
