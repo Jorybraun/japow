@@ -56,6 +56,7 @@ private:
     TObjectPtr<UMaterialInterface> SprayMaterial;
     FRandomStream MistRandom{1977};
     void BuildGrove();
+    void UpdateCornice(UProceduralMeshComponent* Mesh, int X, int Y, bool bTracked);
     void UpdateGlade(const FVector2D& Position);
     void UpdateMountainTile(FIntPoint Cell, UProceduralMeshComponent* Mesh, int32 Steps);
     TMap<FIntPoint, int32> MountainTiles;

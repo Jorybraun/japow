@@ -384,6 +384,7 @@ void ASnowCourse::UpdateMountainTile(FIntPoint Cell, UProceduralMeshComponent* M
         }
     }
     DrawGrid(Mesh, Width, Points, Colors);
+    UpdateCornice(Mesh, Cell.X * MountainTile, Cell.Y * MountainTile, Detailed.Contains(MountainIndex(Cell)));
 }
 
 void ASnowCourse::UpdateTile(int32 Index)

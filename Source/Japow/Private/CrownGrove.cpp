@@ -66,11 +66,12 @@ struct FGrove
 
     // Find exposed cross-slope cuts in the Blender grid. The snow lip
     // projects beyond the edge while the upper face remains rideable.
-    void Cornice(const JapowSim::SnowField& Field, int X, int Y)
+    void Cornice(const JapowSim::SnowField& Field, int X, int StartY)
     {
-        const double Z = Field.Undisturbed(X, Y).surface;
         for (int Sign : {-1, 1})
         {
+            const int Y = Sign > 0 ? StartY : StartY + 8;
+            const double Z = Field.Undisturbed(X, Y).surface;
             if (Z - Field.Undisturbed(X, Y + Sign * 8).surface < 4.)
             {
                 continue;
@@ -149,6 +150,26 @@ struct FGrove
 };
 }
 
+void ASnowCourse::UpdateCornice(UProceduralMeshComponent* Mesh, int X, int Y, bool bTracked)
+{
+    // Section zero is the contact surface. Break away the decorative lip
+    // on first passage and expose the entire grid in diagnostic views.
+    FGrove Rock;
+    if (!bTracked && View == ESnowView::Natural)
+    {
+        Rock.Cornice(*Field, X, Y);
+    }
+    if (!Rock.Points.IsEmpty())
+    {
+        Mesh->SetMaterial(1, SnowMaterial);
+        Mesh->CreateMeshSection(1, Rock.Points, Rock.Faces, {}, {}, Rock.Colors, {}, false);
+    }
+    else if (Mesh->GetNumSections() > 1)
+    {
+        Mesh->ClearMeshSection(1);
+    }
+}
+
 void ASnowCourse::BuildGrove()
 {
     FGrove Grove;
@@ -194,11 +215,6 @@ void ASnowCourse::UpdateGlade(const FVector2D& Position)
         for (int32 J = Origin.Y - 5; J <= Origin.Y + 5; ++J)
         {
             Trees.Random.Initialize(HashCombineFast(GetTypeHash(I), GetTypeHash(J)));
-            for (int X : {I * 16, I * 16 + 8})
-            {
-                Trees.Cornice(*Field, X, J * 16);
-                Trees.Cornice(*Field, X, J * 16 + 8);
-            }
             const auto Site = Field->Mountain()->At(I * 16.f, J * 16.f);
             const bool bRidge = Site.biome == JapowSim::HokkaidoBiome::VolcanicRidge;
             const int32 Count = bRidge ? Trees.Random.RandRange(0, 1) : Trees.Random.RandRange(1, 4);
