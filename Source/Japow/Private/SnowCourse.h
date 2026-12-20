@@ -6,6 +6,7 @@
 #include "SnowCourse.generated.h"
 
 class UProceduralMeshComponent;
+namespace JapowSim { struct SkiMotion; }
 
 enum class ESnowView : uint8 { Natural, Depth, Density, Water, Compaction, Count };
 
@@ -23,6 +24,9 @@ public:
     JapowSim::SnowField& Snow() { return *Field; }
     void MarkTrack(const FVector2D& Position);
     void FlushTracks();
+    void AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt);
+    void DrawSpray(const FVector& CameraRight, const FVector& CameraUp);
+    void ClearSpray();
     FVector WorldPoint(const FVector& Point) const;
     JapowSim::SnowSample Sample(const FVector2D& Position) const;
     ESnowView View = ESnowView::Natural;
@@ -35,6 +39,22 @@ private:
     TArray<TObjectPtr<UProceduralMeshComponent>> Tiles;
     TSet<int32> Dirty;
     TSet<int32> Detailed;
+    struct FPuff
+    {
+        FVector Point;
+        FVector Velocity;
+        float Age;
+        float Lifetime;
+        float Radius;
+    };
+    UPROPERTY()
+    TObjectPtr<UProceduralMeshComponent> Plume;
+    TArray<FPuff> Puffs;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> SprayMaterial;
+    FRandomStream MistRandom{1977};
+    void BuildGrove();
+    void BuildSpray();
     UProceduralMeshComponent* MakeMesh();
     void UpdateTile(int32 Index);
     void MakeSurroundings();

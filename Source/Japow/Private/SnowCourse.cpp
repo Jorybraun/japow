@@ -11,7 +11,50 @@ constexpr int32 TileSize = 5;
 constexpr int32 Rows = 400 / TileSize;
 constexpr int32 Columns = 30 / TileSize;
 
-FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View)
+// Filter only the rendered height change and packing. Read a two-cell margin
+// from the field so adjacent tiles agree even when rebuilt on different frames.
+TArray<FVector2f> FilterTracks(const JapowSim::SnowField& Field, int32 Index, int32 Steps)
+{
+    constexpr int32 Radius = 2;
+    const int32 Width = Steps + 1;
+    const int32 Stride = Width + 2 * Radius;
+    TArray<FVector2f> Edits;
+    Edits.Reserve(Stride * Stride);
+    for (int32 I = -Radius; I <= Steps + Radius; ++I)
+    {
+        for (int32 J = -Radius; J <= Steps + Radius; ++J)
+        {
+            const float X = (Index / Columns + double(I) / Steps) * TileSize;
+            const float Y = (Index % Columns + double(J) / Steps) * TileSize - 15;
+            const auto Snow = Field.Sample(X, Y);
+            Edits.Emplace(Snow.surface - Field.Undisturbed(X, Y).surface, Snow.compaction);
+        }
+    }
+
+    // Separable binomial kernel, one 5 cm cell standard deviation.
+    auto Blur = [](const FVector2f* P, int32 Step)
+    {
+        return (P[-2 * Step] + P[2 * Step] + (P[-Step] + P[Step]) * 4.f + P[0] * 6.f) / 16.f;
+    };
+    TArray<FVector2f> Across;
+    Across.Reserve(Stride * Width);
+    for (int32 Row = 0; Row < Stride; ++Row)
+    {
+        for (int32 Col = 0; Col < Width; ++Col)
+        {
+            Across.Add(Blur(&Edits[Row * Stride + Col + Radius], 1));
+        }
+    }
+    Edits.Reset();
+    for (int32 I = 0; I < Width * Width; ++I)
+    {
+        Edits.Add(Blur(&Across[I + Radius * Width], Width));
+    }
+    return Edits;
+}
+
+FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
+                 const JapowSim::SnowField& Field, float X, float Y)
 {
     float Fraction = 0;
     switch (View)
@@ -21,9 +64,30 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View)
     case ESnowView::Water: Fraction = Snow.water / 0.1f; break;
     case ESnowView::Compaction: Fraction = Snow.compaction; break;
     default:
-        // A shallow packed groove needs contrast even when it faces the sun.
-        return FMath::Lerp(FLinearColor(0.72f, 0.82f, 0.96f), FLinearColor(0.08f, 0.15f, 0.27f),
-                           FMath::Min(1.f, 6.f * Snow.compaction)).ToFColor(false);
+    {
+        // Cool the downhill face. Use the same metre-wide baseline on both
+        // mesh resolutions so adding tracks never moves the crest shading.
+        const float Fall = Field.Undisturbed(X - 0.5f, Y).surface - Field.Undisturbed(X + 0.5f, Y).surface;
+        if (Field.HasPillows())
+        {
+            const float Across = Field.Undisturbed(X, Y - 0.5f).surface - Field.Undisturbed(X, Y + 0.5f).surface;
+            const float Shadow = FMath::SmoothStep(-0.03f, 0.34f, Fall - Across * 0.65f);
+            const float Crest = FMath::SmoothStep(0.f, 0.65f, Snow.surface);
+            const float Hollow = FMath::SmoothStep(0.f, 0.45f, FMath::Abs(Across) + FMath::Abs(Fall));
+            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.59f,0.64f,0.80f),
+                FLinearColor(1.f,0.94f,0.84f), Crest);
+            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.27f,0.23f,0.39f), Hollow * (1.f - Crest));
+            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.08f,0.06f,0.15f), Shadow);
+            return FMath::Lerp(SnowLight, FLinearColor(0.035f,0.021f,0.067f),
+                FMath::SmoothStep(0.f, 0.085f, Snow.compaction)).ToFColor(false);
+        }
+        const float Shade = FMath::SmoothStep(0.f, 0.20f, Fall);
+        const FLinearColor Powder = FMath::Lerp(FLinearColor(0.72f, 0.82f, 0.96f),
+                                                FLinearColor(0.22f, 0.36f, 0.58f), Shade);
+        // A shallow rut needs contrast before the snow is fully packed.
+        const float Groove = FMath::SmoothStep(0.f, 0.105f, Snow.compaction);
+        return FMath::Lerp(Powder, FLinearColor(0.025f, 0.065f, 0.14f), Groove).ToFColor(false);
+    }
     }
     return FMath::Lerp(FLinearColor(0.015f, 0.09f, 0.32f), FLinearColor(1.f, 0.22f, 0.05f),
         FMath::Clamp(Fraction, 0.f, 1.f)).ToFColor(false);
@@ -74,6 +138,9 @@ ASnowCourse::ASnowCourse()
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(
         TEXT("/Engine/EngineDebugMaterials/VertexColorMaterial.VertexColorMaterial"));
     SnowMaterial = Material.Object;
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Spray(
+        TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Translucent.Widget3DPassThrough_Translucent"));
+    SprayMaterial = Spray.Object;
 }
 
 UProceduralMeshComponent* ASnowCourse::MakeMesh()
@@ -89,13 +156,21 @@ UProceduralMeshComponent* ASnowCourse::MakeMesh()
 void ASnowCourse::BeginPlay()
 {
     Super::BeginPlay();
-    Field = MakeUnique<JapowSim::SnowField>();
+    Field = MakeUnique<JapowSim::SnowField>(!FParse::Param(FCommandLine::Get(), TEXT("SnowGym")));
+    if (Field->HasPillows())
+    {
+        BuildSpray();
+    }
     for (int32 Index = 0; Index < Rows * Columns; ++Index)
     {
         Tiles.Add(MakeMesh());
         UpdateTile(Index);
     }
     MakeSurroundings();
+    if (Field->HasPillows())
+    {
+        BuildGrove();
+    }
     LightSlope();
 }
 
@@ -156,7 +231,13 @@ void ASnowCourse::FlushTracks()
 void ASnowCourse::UpdateTile(int32 Index)
 {
     // Only tiles that have been skied need the full 5 cm contact grid.
-    const int32 Steps = Detailed.Contains(Index) ? 100 : 25;
+    const bool bDetailed = Detailed.Contains(Index);
+    const int32 Steps = bDetailed ? 100 : 25;
+    TArray<FVector2f> Tracks;
+    if (bDetailed && View == ESnowView::Natural)
+    {
+        Tracks = FilterTracks(*Field, Index, Steps);
+    }
     TArray<FVector> Points;
     TArray<FColor> Colors;
     Points.Reserve((Steps + 1) * (Steps + 1));
@@ -167,9 +248,15 @@ void ASnowCourse::UpdateTile(int32 Index)
         {
             const double X = (Index / Columns + double(I) / Steps) * TileSize;
             const double Y = (Index % Columns + double(J) / Steps) * TileSize - 15;
-            const auto Snow = Field->Sample(X, Y);
+            auto Snow = Tracks.IsEmpty() ? Field->Sample(X, Y) : Field->Undisturbed(X, Y);
+            if (!Tracks.IsEmpty())
+            {
+                const FVector2f& Edit = Tracks[I * (Steps + 1) + J];
+                Snow.surface += Edit.X;
+                Snow.compaction = Edit.Y;
+            }
             Points.Add(FVector(X, Y, Snow.surface) * 100.);
-            Colors.Add(SnowColor(Snow, View));
+            Colors.Add(SnowColor(Snow, View, *Field, X, Y));
         }
     }
     DrawGrid(Tiles[Index], Steps + 1, Points, Colors);
@@ -234,5 +321,11 @@ void ASnowCourse::LightSlope()
     Haze->SetFogInscatteringColor(FLinearColor(0.67f, 0.78f, 0.93f));
     Haze->SetFogDensity(0.036f);
     Haze->SetFogHeightFalloff(0.06f);
+    if (Field->HasPillows())
+    {
+        Haze->SetFogInscatteringColor(FLinearColor(0.54f, 0.33f, 0.39f));
+        Haze->SetFogDensity(0.012f);
+        Haze->SetFogHeightFalloff(0.015f);
+    }
     Haze->RegisterComponent();
 }
