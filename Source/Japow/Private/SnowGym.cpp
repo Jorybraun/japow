@@ -255,17 +255,12 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
     {
         FPlatformApplicationMisc::ClipboardCopy(*SettingsText());
     }
+    const float PreviousDepth = DepthScale;
     if (Pressed(EKeys::BackSpace, EKeys::Gamepad_FaceButton_Right))
     {
-        const bool bDepthChanged = DepthScale != 1.f;
         for (int I = 0; I < SettingCount; ++I)
         {
             Parameter(I) = 1.f;
-        }
-        if (bDepthChanged)
-        {
-            Course->ResetSnow(bWet, DepthScale);
-            ReturnToTop();
         }
     }
     const int Change = Pressed(EKeys::Down, EKeys::Gamepad_DPad_Down) -
@@ -276,12 +271,14 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
     if (Adjust != 0)
     {
         float& Value = Parameter(Selected);
-        Value = FMath::Clamp(Value + 0.1f * Adjust, 0.5f, 1.5f);
-        if (Selected == 0)
-        {
-            Course->ResetSnow(bWet, DepthScale);
-            ReturnToTop();
-        }
+        // Step in displayed tenths so returning to 1.0 restores the exact default.
+        const int Tenths = FMath::RoundToInt(Value * 10.f);
+        Value = FMath::Clamp(Tenths + Adjust, 5, 15) / 10.f;
+    }
+    if (DepthScale != PreviousDepth)
+    {
+        Course->ResetSnow(bWet, DepthScale);
+        ReturnToTop();
     }
 }
 
