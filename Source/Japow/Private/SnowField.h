@@ -24,9 +24,15 @@ public:
     // Downhill x in [0,400] m, rightward y in [-15,15] m. Clamp to the edge.
     SnowSample Sample(float x, float y) const;
 
+    // Same cover and coordinates as Sample, ignoring all persistent edits.
+    SnowSample Undisturbed(float x, float y) const;
+
     // One 4 cm advance of a single ski. Heading in radians towards +y,
     // penetration in metres below the current surface.
     void Stamp(float x, float y, float heading, float penetration);
+
+    // One pole plant, with penetration measured below the current surface (m).
+    void Puncture(float x, float y, float penetration);
 
 private:
     struct Column
@@ -39,6 +45,8 @@ private:
     };
 
     static Column Interpolate(const Column* corner, int stride, float tx, float ty);
+    SnowSample SampleAt(float x, float y, bool includeEdits) const;
+    void Deform(float x, float y, float heading, float penetration, bool pole);
     Column Fresh(float gx, float gy) const;
     Column Read(int ix, int iy) const;
     Column& Edit(int ix, int iy);
