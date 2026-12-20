@@ -16,6 +16,8 @@ void BuildJapanVillage(T& Grove)
     const FColor Lacquer(114, 23, 24);
     const FColor Powder(235, 218, 211);
     const FColor Shade(93, 88, 135);
+    const FColor Glass(66, 79, 112);
+    const FColor Amber(255, 146, 53);
 
     auto Panel = [&](FVector Origin, FVector Axis, double Width, double Height, FColor Low, FColor High)
     {
@@ -49,7 +51,8 @@ void BuildJapanVillage(T& Grove)
         {
             const double Offset = HalfWidth * Board * 0.1;
             const double Top = Ridge - Rise * FMath::Abs(Offset) / Span;
-            Facade(Point(-0.015, Offset, -0.45), 0.038, Top + 0.42, Ink, Cedar);
+            const FColor Timber = Board % 2 == 0 ? Cedar : Lacquer;
+            Facade(Point(-0.015, Offset, -0.45), 0.095, Top + 0.39, Ink, Timber);
         }
         Facade(Point(-0.04, 0., Plate - 0.17), HalfWidth * 2., 0.17, Ink, Ink);
         Facade(Point(-0.05, 0., Plate), 0.16, Ridge - Plate, Ink, Ink);
@@ -62,22 +65,40 @@ void BuildJapanVillage(T& Grove)
                        Point(End, Y, Plate), Point(Start, Y, Plate), Ink, Side > 0 ? Cedar : Ink);
             Facade(Point(-0.035, Y - Side * 0.09, -1.), 0.18, Plate + 1., Ink, Ink);
             Facade(Point(-0.045, Y * 0.52, Plate), 0.1, (Ridge - Plate) * 0.48, Ink, Ink);
-            const double Bay = Y * 0.47;
-            const double Pane = HalfWidth * 0.24;
+            // The smaller houses use their right bay as a sheltered entry.
+            if (bLit && Side > 0)
+            {
+                continue;
+            }
+            const double Bay = Y * (bLit ? 0.47 : 0.56);
+            const double Pane = HalfWidth * (bLit ? 0.24 : 0.20);
             Facade(Point(-0.03, Bay, 0.62), 3. * Pane + 0.18, 1.44, Ink, Ink);
-            const bool bWarm = bLit && Side < 0;
             for (int I = -1; I <= 1; ++I)
             {
-                Facade(Point(-0.05, Bay + I * Pane, 0.72), Pane - 0.065, 1.23,
-                       bWarm ? FColor(255, 126, 42) : Shade, bWarm ? FColor(150, 39, 15) : Cedar);
+                const double Center = Bay + I * Pane;
+                Facade(Point(-0.05, Center, 0.72), Pane - 0.065, 1.23,
+                       bLit ? Amber : Glass, bLit ? Lacquer : Shade);
+                Facade(Point(-0.06, Center, 1.65), Pane - 0.065, 0.09,
+                       bLit ? Amber : Powder, bLit ? Lacquer : Shade);
             }
             Facade(Point(-0.07, Bay, 1.58), 3. * Pane, 0.065, Ink, Ink);
             Facade(Point(-0.08, Bay, 0.62), 3. * Pane + 0.26, 0.09, Shade, Powder);
         }
 
+        // Paired sliding doors sit on the axis of the porch roof.
+        const double Entry = bLit ? HalfWidth * 0.47 : 0.;
+        Facade(Point(-0.04, Entry, -0.35), 1.50, 2.40, Ink, Ink);
+        for (int Side : {-1, 1})
+        {
+            const double Leaf = Entry + Side * 0.34;
+            Facade(Point(-0.06, Leaf, -0.30), 0.62, 2.22, Cedar, Lacquer);
+            Facade(Point(-0.08, Leaf, 1.04), 0.48, 0.74, bLit ? Amber : Glass, bLit ? Lacquer : Shade);
+            Facade(Point(-0.10, Leaf, 1.04), 0.055, 0.74, Ink, Ink);
+        }
+
         // The larger houses shelter the whole veranda under a second roof.
         const double Awning = bLit ? 1.43 : HalfWidth - 0.08;
-        const FVector Lintel = Point(-1.24, bLit ? HalfWidth * 0.47 : 0., bLit ? 2.03 : 2.26);
+        const FVector Lintel = Point(-1.24, Entry, bLit ? 2.03 : 2.26);
         const FVector Overhang = FrontAxis * Awning;
         const FVector Pitch = DepthAxis * 1.25 + Up * 0.31;
         Facade(Lintel, Awning * 2., 0.13, Ink, Lacquer);
@@ -132,6 +153,10 @@ void BuildJapanVillage(T& Grove)
         }
         if (bLit)
         {
+            const FVector Lantern = Lintel - FrontAxis * 0.85 + DepthAxis * 0.12;
+            Facade(Lantern - Up * 0.62, 0.19, 0.62, Ink, Ink);
+            Facade(Lantern - Up * 0.55 - DepthAxis * 0.02, 0.32, 0.44, Lacquer, Amber);
+
             const FVector Flue = Point(1.1, -HalfWidth * 0.55, Ridge);
             Facade(Flue - Up * 2., 0.33, 3.15, Cedar, Ink);
             Facade(Flue + Up * 1.15, 0.58, 0.12, Ink, Ink);
@@ -140,8 +165,8 @@ void BuildJapanVillage(T& Grove)
     };
 
     House({151.5, -16.4, 2.2}, 3.6, 3.1, 3.9, -0.30, false);
-    House({151.2, -5.6, -0.25}, 3.05, 2.25, 3.55, -0.09, true);
-    House({152.1, 6.8, 0.1}, 3.55, 2.75, 3.15, 0.23, false);
+    House({151.2, -5.6, 0.25}, 3.05, 2.25, 3.55, -0.09, true);
+    House({152.1, 6.8, 0.55}, 3.55, 2.75, 3.15, 0.23, false);
     House({151.9, 16.8, 2.4}, 3.1, 2.3, 3.75, 0.13, true);
 
     // Windbreaks glimpsed in the gaps. Stagger the branch tips so the
@@ -204,12 +229,13 @@ void BuildJapanVillage(T& Grove)
             Grove.Quad(A, B, B + Tail, A + Tail, Shade, Ink);
         }
     };
-    Bank(149.9, -12.6, 7.1, 3.4);
-    Bank(149.7, -4.4, 4.3, 0.92);
-    Bank(152.4, 0.7, 3.2, 1.05);
-    Bank(148.1, -2.9, 2.9, 0.68);
-    Bank(148.4, 6.5, 5.8, 1.38);
-    Bank(149.1, 13.4, 6.5, 3.2);
+    // Leave a 2.4 m opening and taper the outer banks before the inner windows.
+    Bank(149.9, -13.3, 6.4, 3.4);
+    Bank(149.7, -5.5, 4.3, 0.92);
+    Bank(152.4, 3.6, 2.4, 1.05);
+    Bank(148.1, -3.9, 2.7, 0.68);
+    Bank(148.4, 7.0, 5.8, 1.02);
+    Bank(149.1, 14.4, 5.5, 3.2);
 
     // Concrete distribution poles, paired crossarms, porcelain insulators
     // and a lower telecom bundle. Sag each span between its actual supports.
@@ -228,7 +254,7 @@ void BuildJapanVillage(T& Grove)
             Panel(Pole + Up * Height - Along * 0.04, Across, 1.92, 0.13, Ink, Ink);
             for (int Side : {-1, 1})
             {
-                Panel(Pole + Across * (0.78 * Side) + Up * (Height + 0.13), Across, 0.13, 0.23, Ink, Shade);
+                Panel(Pole + Across * (0.78 * Side) + Up * (Height + 0.13), Across, 0.13, 0.23, Shade, Powder);
             }
         }
         const FVector Transformer = Pole + Across * 0.36 + Up * 6.28 - Along * 0.12;
