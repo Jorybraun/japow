@@ -9,6 +9,8 @@ Use Unreal Engine 5 on Windows. Follow a skier on two skis with an Xbox controll
 
 Before the carve, run the [powder balance and drag tests](snow-gym/powder-trim.md). Check that the skier can lighten the tips, ride through a dip and regain pressure smoothly. Measure how much speed the snow takes out of a straight descent.
 
+Run the [Steep skiing benchmark](snow-gym/steep-benchmark.md) to compare linked turns, drift, slice carves and sustained presses with a controller.
+
 ## Snow Gate
 
 Record one timed controller carve. Reset the slope and replay it in both [presets](snow-physics-research.md) with identical terrain, depth map, mass, skis, starting pose, entry speed, seed and camera. Freeze weather and settlement. Let speed and line diverge after entry.
