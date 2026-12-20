@@ -4,7 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
-#include "SkiMotion.h"
+#include "SnowRun.h"
 #include "SnowGym.generated.h"
 
 class ASnowCourse;
@@ -50,9 +50,7 @@ private:
     UPROPERTY()
     TObjectPtr<ASnowCourse> Course;
 
-    JapowSim::SkiMotion Motion;
-    FVector2D Foot(int Side) const;
-    JapowSim::SkiContact Contact(int Side) const;
+    JapowSim::SnowRun Run;
     void Step(const JapowSim::SkiInput& Input);
     void UpdatePose(float DeltaSeconds);
     void ReturnToTop();
@@ -69,9 +67,5 @@ private:
     float DepthScale = 1.f;
     float Accumulator = 0.f;
     float StateTimer = 0.f;
-    float DistanceToStamp[2] = {};
-    float SkiHeight[2] = {};
     float FollowYaw = 0.f;
-    int Crossings = 0;
-    bool bWasTracked = false;
 };

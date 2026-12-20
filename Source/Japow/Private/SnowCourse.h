@@ -20,7 +20,8 @@ public:
     void BeginPlay() override;
     void ResetSnow(bool bWet, float DepthScale);
     void CycleView();
-    void Stamp(const FVector2D& Position, float Heading, float Depth);
+    JapowSim::SnowField& Snow() { return *Field; }
+    void MarkTrack(const FVector2D& Position);
     void FlushTracks();
     FVector WorldPoint(const FVector& Point) const;
     JapowSim::SnowSample Sample(const FVector2D& Position) const;

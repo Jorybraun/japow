@@ -46,7 +46,7 @@ struct SkiBlade
     float grip = 0.f;
     float lateral = 0.f;
     float drag = 0.f;
-    float tipSink = 0.f;
+    float tipClearance = 0.f; // signed clearance at the front contact strip
     float sink = 0.f;
     float tailSink = 0.f;
     float legForce = 0.f;
@@ -87,6 +87,7 @@ struct SkiMotion
     float brakeEffort = 0.f;
     float sweepEffort = 0.f;
     float release = 0.f;
+    float steeringWork = 0.f; // net internal yaw work, J
     float legWork = 0.f; // net work from both legs, J
     float snowLoss = 0.f; // tangential dissipation, J
 

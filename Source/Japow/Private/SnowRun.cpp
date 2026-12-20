@@ -52,8 +52,7 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
         // Keep the tip anchored only within arm and pole reach.
         if (plantAge < 0.14f && behind < 0.58f && motion.speed > 1.f)
         {
-            const float compression = std::clamp((field.Sample(pole.x, pole.y).surface - pole.z) / 0.05f, 0.f, 1.f);
-            pole.support = 46.f * compression * (1.f - plantAge / 0.14f);
+            pole.support = initialSupport * (1.f - plantAge / 0.14f);
             return;
         }
         pole.planted = false;
@@ -72,9 +71,14 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     }
     // Prepare the outside hand during the arc. A falling edge effort or a
     // reversal starts contact while the old edges are still engaged.
-    if (pole.side < 0 && std::abs(motion.lean) > 0.23f && motion.speed > 2.f)
+    const int outside = motion.lean > 0.f ? 0 : 1;
+    if (lastPlant != outside && std::abs(motion.lean) > 0.12f)
     {
-        pole.side = motion.lean > 0.f ? 0 : 1;
+        lastPlant = -1;
+    }
+    if (pole.side < 0 && lastPlant != outside && std::abs(motion.lean) > 0.23f && motion.speed > 2.f)
+    {
+        pole.side = outside;
         armed = true;
         swingTime = 0.f;
     }
@@ -110,9 +114,13 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
         pole.z = snow.surface - depth;
         pole.reach = 1.f;
         pole.planted = true;
-        pole.support = 46.f * depth / 0.135f;
+        // Store compression at contact. Resampling the punctured mesh would
+        // make the support impulse depend on the tip's position in a grid cell.
+        initialSupport = 46.f * depth / 0.135f;
+        pole.support = initialSupport;
         plantedThisStep = true;
         plantAge = 0.f;
+        lastPlant = pole.side;
         ++plants;
     }
 }
