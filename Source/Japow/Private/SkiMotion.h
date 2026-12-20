@@ -30,6 +30,9 @@ struct SkiInput
     float brake = 0.f;
     float sweep = 0.f; // signed tail sweep
     float flex = 0.f; // both legs, 0 standing to 1 tucked
+    float pressure = 0.f; // right stick, positive toward tails
+
+    void SetTriggers(float left, float right, bool fullEdge = false, bool fullFlex = false);
 };
 
 // Positions in metres, angles in radians, forces in N. Index 0 is the left leg.
@@ -51,8 +54,10 @@ struct SkiBlade
     float drag = 0.f;
     float tipClearance = 0.f; // signed clearance at the front contact strip
     float sink = 0.f;
+    float tipLoad = 0.f;
     float tailLoad = 0.f;
     float tailSink = 0.f;
+    float compression = 0.f; // filtered tail preload, 0..1
     float legForce = 0.f;
 };
 
@@ -69,7 +74,7 @@ struct SkiMotion
 {
     float x = 4.f;
     float y = 0.f;
-    float heading = 0.f;
+    float heading = 0.f; // direction of COM velocity, independent of ski yaw
     float speed = 0.f;
     bool hitBoundary = false;
     float pitch = 0.f;
@@ -84,13 +89,16 @@ struct SkiMotion
     PolePlant pole;
     float hipHeight = 0.76f;
     float hipSpeed = 0.f;
-    float lean = 0.f;
+    float legLean = 0.f; // roll requested at the boots
+    float lean = 0.f; // hip inclination under lateral snow reaction
     float trim = 0.f;
     float torsoYaw = 0.f;
     float torsoRate = 0.f;
     float edgeEffort = 0.f;
+    float carve = 0.f; // committed edge across the fall line
     float hipSetback = 0.f; // displacement behind the binding, m
-    float skid = 0.f;
+    float wedge = 0.f; // deliberate braking stance
+    float skid = 0.f; // measured tail shear, 0..1
     float edgeCatch = 0.f; // roll induced by catching the uphill edge, rad
     float sweepEffort = 0.f;
     float flexion = 0.f;

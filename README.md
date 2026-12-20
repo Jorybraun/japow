@@ -10,7 +10,9 @@ It is being built with **Devin**, on a **Windows VM with an NVIDIA T4 GPU**, usi
 
 From the extracted Windows build, open Japow.exe. Press Enter, A / Cross or click at the prompt. Start straight and tuck with Left Ctrl or both triggers. Stay tucked through the first landing to touch the middle crown. On fresh snow, try releasing as the skis touch the first shoulder to travel farther.
 
-Link broad turns with the left stick or A/D. A shallow pull back raises the tips. Pull farther back with either stick, or hold S or Space, to sit behind the bindings and skid on both tails. Ease back to center to glide. To try a bad edge, turn hard with the inside trigger squeezed, then sweep the right stick against the turn. Center both sticks and release the trigger to recover. Fatigue and recovery between efforts do not yet affect subsequent leg force.
+Feather the left stick or A/D for gentle turns. For a broad arc, hold the turn and squeeze the trigger on that side. Center and release to flatten the skis before changing sides. Squeeze both triggers together to lower your stance. The lighter squeeze sets crouch depth.
+
+Pull the right stick back to load the tails or push forward to pressure the tips. Sweep it sideways with the tails loaded for a slash. Space brakes. To try a bad edge, turn hard with the inside trigger squeezed, then sweep the right stick against the turn. Center both sticks and release the trigger to recover.
 
 Use F or B / Circle outside the tuning menu to return to fresh snow. The finish offers a one-press retry over your tracks. The 400 m regression slope is available with `-SnowGym`.
 
