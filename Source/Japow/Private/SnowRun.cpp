@@ -16,7 +16,18 @@ SkiProfile Profile(const SnowField& field, const SkiMotion& motion, const SkiBla
     auto sample = [&](float a, float b)
     {
         const auto s = field.Sample(a, b);
-        return SkiContact{s.surface, s.depth, s.density, s.water, s.compaction};
+        unsigned crowns = 0;
+        if (field.HasPillows())
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                if (field.OnCrown(i, a, b))
+                {
+                    crowns |= 1u << i;
+                }
+            }
+        }
+        return SkiContact{s.surface, s.depth, s.density, s.water, s.compaction, crowns};
     };
     // A rut changes support locally. Use the original grade for the background slope.
     const float gradeX = field.Undisturbed(x + 0.5f, y).surface - field.Undisturbed(x - 0.5f, y).surface;
@@ -166,23 +177,10 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     wasTracked = tracked;
     const SkiMotion previous = motion;
     AdvancePole(dt, input, field);
-    motion.StepProfiles(dt, input, snow);
-    // A loaded ski over a crown counts even if only the tip touches.
-    if (field.HasPillows())
-    {
-        for (const auto& ski : motion.skis)
-        {
-            if (ski.load <= 0.f)
-            {
-                continue;
-            }
-            const float x = previous.x + ski.offsetX;
-            const float y = previous.y + ski.offsetY;
-            touchedFirst |= field.OnCrown(0, x, y);
-            touchedMiddle |= field.OnCrown(1, x, y);
-            touchedLast |= field.OnCrown(2, x, y);
-        }
-    }
+    const unsigned contacts = motion.StepProfiles(dt, input, snow);
+    touchedFirst |= (contacts & 1u) != 0;
+    touchedMiddle |= (contacts & 2u) != 0;
+    touchedLast |= (contacts & 4u) != 0;
     if (AtEnd())
     {
         motion.x = finish;

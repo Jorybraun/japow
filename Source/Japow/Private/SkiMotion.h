@@ -9,6 +9,7 @@ struct SkiContact
     float density = 0.0f;
     float water = 0.0f;
     float compaction = 0.0f;
+    unsigned region = 0; // optional terrain flags returned on loaded contact
 };
 
 constexpr float ContactArm = 0.72f;
@@ -106,6 +107,6 @@ struct SkiMotion
 
     SkiMotion();
     void Step(float dt, const SkiInput& input, const SkiContact& left, const SkiContact& right);
-    void StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2]);
+    unsigned StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2]);
 };
 }
