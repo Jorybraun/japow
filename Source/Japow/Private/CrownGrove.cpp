@@ -1,5 +1,6 @@
 #include "SnowCourse.h"
 #include "SnowField.h"
+#include "JapanVillage.h"
 #include "ProceduralMeshComponent.h"
 
 namespace
@@ -101,6 +102,22 @@ void ASnowCourse::BuildGrove()
 {
     FGrove Grove;
     Grove.Sky();
+    if (IsMountain())
+    {
+        Skyline = MakeMesh();
+        Skyline->SetCastShadow(false);
+        Skyline->CreateMeshSection(0, Grove.Points, Grove.Faces, {}, {}, Grove.Colors, {}, false);
+        Glade = MakeMesh();
+        Glade->SetCastShadow(false);
+        FGrove Village;
+        BuildJapanVillage(Village);
+        auto* Street = MakeMesh();
+        const float X = Field->Length() - 2.f;
+        Street->SetRelativeLocation(FVector(X - 142.f, 0., Field->Sample(X, 0.f).surface) * 100.);
+        Street->CreateMeshSection(0, Village.Points, Village.Faces, {}, {}, Village.Colors, {}, false);
+        return;
+    }
+    BuildJapanVillage(Grove);
     for (int Side : {-1, 1})
     {
         for (int I = 0; I < 225; ++I)
@@ -114,4 +131,35 @@ void ASnowCourse::BuildGrove()
     auto* Mesh = MakeMesh();
     Mesh->SetCastShadow(false);
     Mesh->CreateMeshSection(0, Grove.Points, Grove.Faces, {}, {}, Grove.Colors, {}, false);
+}
+
+void ASnowCourse::UpdateGlade(const FVector2D& Position)
+{
+    // Seed each stand in mountain coordinates so traversing a cell twice
+    // places the same trunks, independent of snow edits or approach direction.
+    FGrove Trees;
+    const FIntPoint Origin(FMath::FloorToInt(Position.X / 16.), FMath::FloorToInt(Position.Y / 16.));
+    for (int32 I = Origin.X - 3; I <= Origin.X + 6; ++I)
+    {
+        for (int32 J = Origin.Y - 5; J <= Origin.Y + 5; ++J)
+        {
+            Trees.Random.Initialize(HashCombineFast(GetTypeHash(I), GetTypeHash(J)));
+            const auto Site = Field->Mountain()->At(I * 16.f, J * 16.f);
+            const bool bRidge = Site.biome == JapowSim::HokkaidoBiome::VolcanicRidge;
+            const int32 Count = bRidge ? Trees.Random.RandRange(0, 1) : Trees.Random.RandRange(1, 4);
+            for (int32 K = 0; K < Count; ++K)
+            {
+                const float X = I * 16.f + Trees.Random.FRandRange(1.f, 15.f);
+                const float Y = J * 16.f + Trees.Random.FRandRange(1.f, 15.f);
+                if (X < 0.f || X > Field->Length() - 25.f || FMath::Abs(Y) > Field->HalfWidth()
+                    || FMath::Abs(Y - 5.f * FMath::Sin(X / 28.f)) < 5.f)
+                {
+                    continue;
+                }
+                const float Ground = Field->Undisturbed(X, Y).surface;
+                Trees.Birch(FVector(X, Y, Ground - 0.6f), Trees.Random.FRandRange(6.f, 15.f));
+            }
+        }
+    }
+    Glade->CreateMeshSection(0, Trees.Points, Trees.Faces, {}, {}, Trees.Colors, {}, false);
 }

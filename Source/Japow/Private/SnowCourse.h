@@ -24,6 +24,8 @@ public:
     JapowSim::SnowField& Snow() { return *Field; }
     void MarkTrack(const FVector2D& Position);
     void FlushTracks();
+    void StreamMountain(const FVector2D& Position);
+    bool IsMountain() const { return Field && Field->Mountain(); }
     void AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt);
     void DrawSpray(const FVector& CameraRight, const FVector& CameraUp, const FVector& CameraLocation);
     void ClearSpray();
@@ -54,6 +56,16 @@ private:
     TObjectPtr<UMaterialInterface> SprayMaterial;
     FRandomStream MistRandom{1977};
     void BuildGrove();
+    void UpdateGlade(const FVector2D& Position);
+    void UpdateMountainTile(FIntPoint Cell, UProceduralMeshComponent* Mesh, int32 Steps);
+    TMap<FIntPoint, int32> MountainTiles;
+    TMap<FIntPoint, int32> Resolutions;
+    TSet<FIntPoint> ChangedCells;
+    FIntPoint Centre = FIntPoint(-1000, -1000);
+    UPROPERTY()
+    TObjectPtr<UProceduralMeshComponent> Glade;
+    UPROPERTY()
+    TObjectPtr<UProceduralMeshComponent> Skyline;
     void BuildSpray();
     UProceduralMeshComponent* MakeMesh();
     void UpdateTile(int32 Index);
