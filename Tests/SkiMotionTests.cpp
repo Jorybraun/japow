@@ -48,6 +48,32 @@ SkiMotion Ride(SkiMotion motion, int ticks, SkiInput input = {}, SkiContact snow
     return motion;
 }
 
+void CheckTriggers()
+{
+    SkiInput input{.steer = -1.f, .pressure = 0.6f};
+    input.SetTriggers(0.8f, 0.f);
+    Require(input.edge == 0.8f && input.flex == 0.f, "Single trigger tucked the skier");
+    input.SetTriggers(0.8f, 0.35f);
+    Require(input.edge == 0.8f && input.flex == 0.35f, "Left edge lost shared flex");
+    input.steer = 1.f;
+    input.SetTriggers(0.8f, 0.35f);
+    Require(input.edge == 0.35f && input.flex == 0.35f, "Right edge used the wrong trigger");
+    input.SetTriggers(0.25f, 0.7f, true, false);
+    Require(input.edge == 1.f && input.flex == 0.25f, "Shift changed flex");
+    input.SetTriggers(0.f, 0.7f, false, true);
+    Require(input.edge == 0.7f && input.flex == 1.f && input.pressure == 0.6f,
+            "Ctrl failed to tuck independently of edge and pressure");
+
+    SkiInput stance;
+    stance.SetTriggers(1.f, 1.f);
+    const auto tucked = Ride({}, 120, stance);
+    const auto held = Ride(tucked, 30, stance);
+    stance.SetTriggers(0.f, 0.f);
+    const auto extended = Ride(tucked, 30, stance);
+    Require(tucked.flexion > 0.99f && extended.flexion < 0.03f
+            && extended.hipHeight > held.hipHeight + 0.1f, "Trigger release failed to extend the legs");
+}
+
 void CheckShovels(SkiContact snow)
 {
     SkiMotion entry;
@@ -183,6 +209,7 @@ void CheckSkidAndCatch(SkiContact snow)
 
 int main()
 {
+    CheckTriggers();
     for (const auto& snow : {Dry, Wet})
     {
         CheckSkidAndCatch(snow);

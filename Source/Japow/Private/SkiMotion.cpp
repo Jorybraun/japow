@@ -275,6 +275,12 @@ void ResolveSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& snow, PathF
 }
 }
 
+void SkiInput::SetTriggers(float left, float right, bool fullEdge, bool fullFlex)
+{
+    edge = fullEdge ? 1.f : (steer < 0.f ? left : right);
+    flex = fullFlex ? 1.f : (std::min)(left, right);
+}
+
 SkiMotion::SkiMotion()
 {
     skis[0].offsetY = -0.20f;

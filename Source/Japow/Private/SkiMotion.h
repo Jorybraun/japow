@@ -31,6 +31,8 @@ struct SkiInput
     float sweep = 0.f; // signed tail sweep
     float flex = 0.f; // both legs, 0 standing to 1 tucked
     float pressure = 0.f; // right stick, positive toward tails
+
+    void SetTriggers(float left, float right, bool fullEdge = false, bool fullFlex = false);
 };
 
 // Positions in metres, angles in radians, forces in N. Index 0 is the left leg.

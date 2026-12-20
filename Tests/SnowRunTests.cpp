@@ -153,11 +153,12 @@ void CheckCrownLine(int releaseTick, bool clear)
     for (int tick = 0; tick < 1900 && run.moving; ++tick)
     {
         SkiInput input;
-        input.flex = tick < releaseTick ? 1.f : 0.f;
+        const float squeeze = tick < releaseTick ? 1.f : 0.f;
         if (tick >= 650 && tick < 950)
         {
             input.steer = 0.85f * std::sin((tick - 650) * 2.f * std::numbers::pi_v<float> / 300.f);
         }
+        input.SetTriggers(squeeze, squeeze);
         run.Advance(Tick, input, field);
         const auto& m = run.motion;
         Require(!m.hitBoundary && std::isfinite(m.hipHeight), "Unstable crown run");

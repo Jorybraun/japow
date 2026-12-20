@@ -115,16 +115,19 @@ JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
         const float Stick = FMath::Sign(Value) * FMath::Max(0.f, FMath::Abs(Value) - 0.12f) / 0.88f;
         return FMath::Clamp(Stick + Player.IsInputKeyDown(Positive) - Player.IsInputKeyDown(Negative), -1.f, 1.f);
     };
-    const float Steer = Axis(EKeys::Gamepad_LeftX, EKeys::A, EKeys::D);
-    const float Aft = -Axis(EKeys::Gamepad_LeftY, EKeys::S, EKeys::W);
-    const float Trigger = Player.GetInputAnalogKeyState(Steer < 0 ? EKeys::Gamepad_LeftTriggerAxis :
-                                                                  EKeys::Gamepad_RightTriggerAxis);
+    JapowSim::SkiInput Input;
+    Input.steer = Axis(EKeys::Gamepad_LeftX, EKeys::A, EKeys::D);
+    Input.aft = -Axis(EKeys::Gamepad_LeftY, EKeys::S, EKeys::W);
+    const float Left = Player.GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+    const float Right = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
+    const bool FullFlex = Player.IsInputKeyDown(EKeys::LeftControl) || Player.IsInputKeyDown(EKeys::RightControl);
+    Input.SetTriggers(Left, Right, Player.IsInputKeyDown(EKeys::LeftShift), FullFlex);
+    Input.brake = Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : 0.f;
     const float Sweep = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
     const float Pressure = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
-    const float Drift = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
-    const float Trim = FMath::Sign(Pressure) * FMath::Clamp((FMath::Abs(Pressure) - 0.12f) / 0.88f, 0.f, 1.f);
-    return {Steer, Aft, Player.IsInputKeyDown(EKeys::LeftShift) ? 1.f : Trigger,
-            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : 0.f, Drift, 0.f, Trim};
+    Input.sweep = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
+    Input.pressure = FMath::Sign(Pressure) * FMath::Clamp((FMath::Abs(Pressure) - 0.12f) / 0.88f, 0.f, 1.f);
+    return Input;
 }
 
 float& ASnowSkier::Parameter(int Index)
