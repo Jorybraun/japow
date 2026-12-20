@@ -79,11 +79,11 @@ void CheckLinkedTurns(bool wet, float direction)
     Require(maxLoad - minLoad > 100.f, "Combined support stayed fixed");
 }
 
-// Project the rig's pelvis offset onto the course Y axis. Measure travel
-// independently from successive root positions, never from boot rotation.
+// Approximate lateral pelvis travel from the pressure stance. Measure the
+// actual path independently from successive positions.
 float HipY(const SkiMotion& m)
 {
-    return m.y - (0.15f + 0.11f * m.trim) * std::sin(m.heading)
+    return m.y - (0.15f + m.hipSetback + 0.11f * (std::min)(m.trim, 0.f)) * std::sin(m.heading)
                + 0.41f * std::sin(m.lean) * std::cos(m.heading);
 }
 
@@ -145,6 +145,8 @@ void CheckCarvePath(bool wet, float direction)
             && direction * displacement > 6.f && direction * hip > 6.f && radius > 10.f && radius < 17.f,
             "Hard carve failed to bend the actual path");
     Require(direction * 0.41f * std::sin(m.lean) > 0.27f, "Hips failed to move inside the loaded arc");
+    Require(direction * m.torsoYaw > 0.35f && direction * m.torsoYaw < direction * travel,
+            "Torso counter-rotated away from the carve or locked to the feet");
     for (int tick = 0; tick < 12; ++tick)
     {
         run.Advance(Tick, {.pressure = 1.f}, field);
@@ -342,6 +344,51 @@ void CheckRetry(bool wet)
     Require(!run.moving && run.motion.x == 4.f, "Manual return should wait at the top");
 }
 
+void CheckBankRecovery(bool wet)
+{
+    SnowField field(true);
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    const int coast = wet ? 270 : 228;
+    for (int tick = 0; tick < coast + 600; ++tick)
+    {
+        SkiInput input;
+        if (tick >= coast)
+        {
+            input.steer = 1.f;
+            input.SetTriggers(1.f, 1.f);
+        }
+        run.Advance(Tick, input, field);
+    }
+    const float start = run.motion.x;
+    for (int tick = 0; tick < 600 && !run.AtEnd(); ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    std::printf("Bank recovery wet %d from %.2f to %.2f at %.2f m/s\n",
+                wet, start, run.motion.x, run.motion.speed);
+    Require(run.motion.x > start + 2.f, "Neutral release left skier stuck on bank");
+}
+
+void CheckBrakeAtWall()
+{
+    SnowField field;
+    SnowRun run;
+    run.Begin(field);
+    for (int tick = 0; tick < 900; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    SkiInput brake{.steer = -1.f, .brake = 1.f};
+    brake.SetTriggers(1.f, 1.f);
+    for (int tick = 0; tick < 1200; ++tick)
+    {
+        run.Advance(Tick, brake, field);
+    }
+    Require(run.motion.speed == 0.f && !run.AtEnd(), "Wall cancelled braking");
+}
+
 void CheckWallAndIdle(float side)
 {
     SnowField field;
@@ -378,6 +425,9 @@ void CheckWallAndIdle(float side)
 
 int main()
 {
+    CheckBankRecovery(false);
+    CheckBankRecovery(true);
+    CheckBrakeAtWall();
     CheckCrownLine(452, true);
     CheckCrownLine(480, true);
     CheckCrownLine(552, false);

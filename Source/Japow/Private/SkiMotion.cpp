@@ -80,13 +80,17 @@ float TurnLeg(SkiMotion& m, SkiBlade& ski, float side, float steer, float dt)
     // Opposite snow moments about the bindings tend to align a loaded ski.
     // On a committed edge let the legs follow the arc. Otherwise the
     // fall-line restoring torque unwinds the boots partway through the turn.
-    const float twist = std::clamp((1.15f + 0.36f * m.carve) * leg - m.heading, -1.f, 1.f);
+    const float twist = std::clamp((1.15f + 0.31f * m.carve) * leg - m.heading, -1.f, 1.f);
+    // When the skier is already turning, the sweep opens a skid from
+    // that carve. Adding two full yaw commands over-rotates both feet.
+    const float sweep = 0.65f * m.sweepEffort;
+    const float overlap = std::clamp(leg * m.sweepEffort, 0.f, 1.f);
     const float restAngle = (1.f - flatten) * twist * (0.46f - 0.07f * engagement)
-                          + 0.65f * m.sweepEffort - side * 0.22f * m.wedge;
+                          + sweep * (1.f - 0.60f * overlap) - side * 0.22f * m.wedge;
     const float error = restAngle - (ski.yaw - m.heading);
     // Divide the hip reaction between ski yaw and the fore/aft shear
     // couple that the stance can transmit through the two contacts.
-    const float stabilize = 5.f * m.torsoYaw + 1.f * m.torsoRate;
+    const float stabilize = 5.f * (m.torsoYaw - 0.70f * m.heading) + m.torsoRate;
     const float torque = std::clamp(110.f * error - 9.5f * ski.yawRate + stabilize, -44.f, 44.f);
     m.steeringWork += torque * (ski.yawRate - m.torsoRate) * dt;
     const float moment = torque - 0.032f * ski.lateral;
@@ -326,7 +330,10 @@ unsigned SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfi
     // The outside snow contact also supplies a restoring moment about the
     // rider through the binding. The boot effort itself cancels internally.
     const float capacity = 0.20f * (skis[0].grip + skis[1].grip);
-    const float couple = std::clamp(70.f * (0.22f * heading - torsoYaw) - 24.f * torsoRate, -capacity, capacity);
+    // Feed the binding reaction back through loaded skis. With no contact
+    // capacity, twisting the boots still counter-rotates the upper body.
+    const float follow = 160.f * (0.70f * heading - torsoYaw) - 50.f * torsoRate;
+    const float couple = std::clamp(follow + torque, -capacity, capacity);
     torsoRate += dt * (couple - torque) / 5.f;
     torsoYaw += dt * torsoRate;
     const float stance = 0.5f * (skis[0].yaw + skis[1].yaw);
@@ -391,6 +398,14 @@ unsigned SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfi
     snowLoss += path.resistance * speed * dt;
     speed = (std::max)(0.f, speed + acceleration * dt);
     heading = std::clamp(heading + dt * turn / (std::max)(speed, 1.f), -1.48f, 1.48f);
+    if (speed == 0.f && input.brake < 0.8f && skis[0].load + skis[1].load > 0.f)
+    {
+        // At rest there is no velocity direction. Restart along the local
+        // gravity projection, even if the last traverse ended facing uphill.
+        const float gx = DownhillGravity - 0.5f * NormalGravity * (snow[0].gradeX + snow[1].gradeX);
+        const float gy = -0.5f * NormalGravity * (snow[0].gradeY + snow[1].gradeY);
+        heading = std::clamp(std::atan2(gy, gx), -1.48f, 1.48f);
+    }
 
     x += dt * speed * std::cos(heading);
     y += dt * speed * std::sin(heading);
@@ -404,7 +419,9 @@ unsigned SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfi
         {
             auto& ski = skis[i];
             ski.yawRate = 0.f;
-            ski.yaw = 0.f;
+            // A wall removes lateral velocity, but held braking still
+            // needs the wedge to produce shear along the boundary.
+            ski.yaw = input.brake > 0.f ? (i == 0 ? 0.22f : -0.22f) * wedge : 0.f;
             ski.offsetX = 0.f;
             ski.offsetY = i == 0 ? -0.20f : 0.20f;
         }
