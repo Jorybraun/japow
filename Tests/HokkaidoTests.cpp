@@ -144,6 +144,7 @@ void CheckRemoteContacts()
     HokkaidoMountain world;
     Require(world.SetHeightmap(4096, {0, 0, 0, 0}), "flat reference slope");
     SnowField field{world};
+    Require(field.Sample(360, 361.2f).surface == 0.f, "pillow on a custom flat reference");
     SnowRun run;
     run.Begin(field);
     auto& m = run.motion;
@@ -195,6 +196,90 @@ void CheckDescent()
     Require(run.crossings > 0, "lost approach tracks on retry");
 }
 
+void CheckEastPillows(SnowField& field)
+{
+    const auto& world = *field.Mountain();
+    // Verify the runtime patch feathers to zero before its bounds.
+    for (int x = 348; x <= 546; ++x)
+    {
+        Require(EastPillowRelief(float(x), 348) == 0.f && EastPillowRelief(float(x), 372) == 0.f,
+                "cross-slope relief seam");
+    }
+    for (int y = 348; y <= 372; ++y)
+    {
+        Require(EastPillowRelief(348, float(y)) == 0.f && EastPillowRelief(546, float(y)) == 0.f,
+                "downhill relief seam");
+    }
+    for (const auto& cap : EastPillows)
+    {
+        const float top = world.BakedHeight(cap.x, cap.y) + cap.height;
+        Require(field.Sample(cap.x, cap.y).surface == top && world.At(cap.x, cap.y).relief == top,
+                "rock and snow crown anchors differ");
+        Require(EastPillowRelief(cap.x, cap.y + cap.radius) < -.3f &&
+                EastPillowRelief(cap.x, cap.y - cap.radius) < -.3f, "missing side pockets");
+    }
+    // Sight line from a standing start to the first crown.
+    const auto& first = EastPillows.front();
+    const float eye = field.Sample(348, 360).surface + 1.7f;
+    const float top = field.Sample(first.x, first.y).surface;
+    for (int i = 1; i < 120; ++i)
+    {
+        const float t = i / 120.f;
+        Require(field.Sample(std::lerp(348.f, first.x, t), std::lerp(360.f, first.y, t)).surface <
+                std::lerp(eye, top, t), "first pillow hidden by approach");
+    }
+    for (bool wet : {false, true})
+    {
+        for (float y : {360.f, 376.f})
+        {
+            field.Reset(wet);
+            SnowRun run;
+            run.Begin(field, 348, y);
+            run.ToggleMovement(field);
+            const auto& m = run.motion;
+            int airTicks = 0;
+            float takeoff = 0.f;
+            float clearance = 0.f;
+            std::size_t landed = 0;
+            for (int tick = 0; tick < 120 * 45 && m.x < 548; ++tick)
+            {
+                run.Advance(Tick, {}, field);
+                Require(std::isfinite(m.speed) && std::abs(m.y - y) < 2.f, "lost East line");
+                if (m.skis[0].load + m.skis[1].load == 0.f)
+                {
+                    if (!airTicks)
+                    {
+                        takeoff = m.x;
+                        clearance = 0.f;
+                    }
+                    ++airTicks;
+                    const float ski = .5f * (m.skis[0].height + m.skis[1].height);
+                    clearance = (std::max)(clearance, ski - field.Undisturbed(m.x, m.y).surface);
+                    continue;
+                }
+                // Count a drop only after reloading beyond its lee edge.
+                // Ignore incidental unloading on the windward lead-in.
+                if (airTicks >= 18 && clearance >= .5f)
+                {
+                    Require(y == 360.f && landed < EastPillows.size(), "unexpected bypass or extra air");
+                    const auto& cap = EastPillows[landed];
+                    if (m.x > cap.x + cap.radius)
+                    {
+                        Require(std::abs(takeoff - cap.x) <= cap.radius && m.x <= 548.f,
+                                "skipped crown or late touchdown");
+                        std::printf("%s East %.0f: %.1f to %.1f, %.2f s, %.2f m clearance\n",
+                                    wet ? "Wet" : "Dry", cap.x, takeoff, m.x, airTicks * Tick, clearance);
+                        ++landed;
+                    }
+                }
+                airTicks = 0;
+            }
+            Require(m.x >= 548.f && m.speed > 8.f, "East exit stalled");
+            Require(y != 360.f || landed == EastPillows.size(), "incomplete East chain");
+        }
+    }
+}
+
 void CheckBlenderTerrain()
 {
     std::ifstream file("Content/Mountain/Hokkaido.bin", std::ios::binary);
@@ -216,7 +301,9 @@ void CheckBlenderTerrain()
         {
             const float x = float(i * step);
             const float y = float(j * step - HokkaidoMountain::HalfWidth);
-            Require(field.Sample(x, y).surface == height(i, j), "Blender vertex mismatch");
+            Require(world.BakedHeight(x, y) == height(i, j) &&
+                    field.Sample(x, y).surface == height(i, j) + EastPillowRelief(x, y),
+                    "Blender vertex or runtime relief mismatch");
             if (i == side - 1 || j == side - 1)
             {
                 continue;
@@ -225,12 +312,13 @@ void CheckBlenderTerrain()
             const float edge = .21875f * height(i + 1, j) + .28125f * height(i, j + 1);
             const float a = field.Undisturbed(x + .875f, y + 1.125f).surface;
             const float b = field.Sample(x + 2.875f, y + 3.125f).surface;
-            Require(std::abs(a - (.5f * height(i, j) + edge)) < .0001f &&
-                    std::abs(b - (.5f * height(i + 1, j + 1) + edge)) < .0001f,
+            Require(std::abs(a - (.5f * height(i, j) + edge + EastPillowRelief(x + .875f, y + 1.125f))) < .0001f &&
+                    std::abs(b - (.5f * height(i + 1, j + 1) + edge + EastPillowRelief(x + 2.875f, y + 3.125f))) < .0001f,
                     "contact cut across triangle diagonal");
         }
     }
     Require(field.EditedTileCount() == 0, "sampling mesh materialized tracks");
+    CheckEastPillows(field);
     const float lip = field.Sample(64, 0).surface;
     field.Stamp(64, 0, 0, .25f);
     Require(field.Sample(64, 0).surface < lip && field.Undisturbed(64, 0).surface == lip,

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EastPillows.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -60,7 +61,12 @@ public:
             const auto cm = static_cast<std::int16_t>(bytes[i] | (bytes[i + 1] << 8));
             heights.push_back(cm * 0.01f);
         }
-        return SetHeightmap(BlenderSpacing, std::move(heights));
+        if (!SetHeightmap(BlenderSpacing, std::move(heights)))
+        {
+            return false;
+        }
+        eastPillows = true;
+        return true;
     }
 
     // Optional baked fresh surface replacing procedural relief. Rows run
@@ -81,6 +87,7 @@ public:
             return false;
         }
         spacing = spacingMetres;
+        eastPillows = false;
         surface = std::move(heights);
         return true;
     }
@@ -101,6 +108,12 @@ public:
 
     const std::vector<MountainLandmark>& Landmarks() const { return landmarks; }
     bool HasHeightmap() const { return !surface.empty(); }
+    bool HasEastPillows() const { return eastPillows; }
+
+    float AuthoredHeight(float x, float y) const
+    {
+        return BakedHeight(x, y) + (eastPillows ? EastPillowRelief(x, y) : 0.f);
+    }
 
     MountainSite At(float x, float y) const
     {
@@ -118,7 +131,7 @@ public:
         const float folds = std::sin(0.019f * x + 0.012f * y) * std::cos(0.023f * y);
         const float relief = surface.empty()
             ? (24.f - 0.004f * x) * spur + 2.f * folds - 5.f * gully * gully
-            : BakedHeight(x, y);
+            : AuthoredHeight(x, y);
         const float exposure = 0.55f * spur + 0.25f * folds - 0.2f * gully;
         // Use continuous exposure for cover and wind packing. Vegetation
         // boundaries must never introduce steps in the ski contact surface.
@@ -186,6 +199,7 @@ public:
     }
 
 private:
+    bool eastPillows = false;
     int spacing = 0;
     std::vector<float> surface;
     std::vector<MountainLandmark> landmarks{

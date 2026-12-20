@@ -1,4 +1,5 @@
 #include "SnowCourse.h"
+#include "EastPillows.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -109,6 +110,12 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
                 FLinearColor(0.79f,0.71f,0.65f), Crest);
             SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.16f,0.14f,0.27f), Hollow * (1.f - Crest));
             SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.042f,0.026f,0.088f), Shadow);
+            if (Field.Mountain() && Field.Mountain()->HasEastPillows() && JapowSim::OverlapsEastPillows(X, Y))
+            {
+                // Deep occlusion in the gaps under the snow overhangs.
+                const float Pocket = FMath::SmoothStep(0.04f, 0.34f, -JapowSim::EastPillowRelief(X, Y));
+                SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.014f,0.006f,0.015f), Pocket);
+            }
             // Transverse wind fluting and shallow surface grain. Heights
             // and pressure remain determined by the snow contact field.
             const float Drift = FMath::PerlinNoise2D(FVector2D(X * 1.7, Y * 0.64));
@@ -314,6 +321,7 @@ void ASnowCourse::StreamMountain(const FVector2D& Position)
         // Recycle only the cells that fell out of the window. A returning
         // tile reads its old tracks directly from the persistent snowfield.
         constexpr int32 Radius = 15;
+        const bool bEastPillows = Field->Mountain()->HasEastPillows();
         TArray<int32> Free;
         for (auto It = MountainTiles.CreateIterator(); It; ++It)
         {
@@ -335,7 +343,14 @@ void ASnowCourse::StreamMountain(const FVector2D& Position)
                 // 50 cm spacing. Preserve the near grid on every edited cell,
                 // including when it streams back into the outermost ring.
                 const bool bDetailed = Ring <= 1 || Detailed.Contains(MountainIndex(Cell));
-                const int32 Steps = bDetailed ? 80 : Ring <= 4 ? 16 : Ring <= 8 ? 8 : 4;
+                int32 Steps = bDetailed ? 80 : Ring <= 4 ? 16 : Ring <= 8 ? 8 : 4;
+                // Keep the round rims and the narrow gaps visible from the
+                // approach. Both strides are multiples of the 10 cm near grid.
+                if (!bDetailed && bEastPillows &&
+                    JapowSim::OverlapsEastPillows(Cell.X * MountainTile, Cell.Y * MountainTile, MountainTile))
+                {
+                    Steps = Ring <= 4 ? 40 : 20;
+                }
                 if (!MountainTiles.Contains(Cell))
                 {
                     MountainTiles.Add(Cell, Free.IsEmpty() ? Tiles.Add(MakeMesh()) : Free.Pop());

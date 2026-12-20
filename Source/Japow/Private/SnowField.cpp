@@ -271,7 +271,7 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     }
     else if (mountain->HasHeightmap())
     {
-        column.surface += mountain->BakedHeight(x, y);
+        column.surface += mountain->AuthoredHeight(x, y);
     }
     // Interpolate conserved quantities before recovering the intensive ones.
     const float invDepth = column.depth > 0.f ? 1.f / column.depth : 0.f;

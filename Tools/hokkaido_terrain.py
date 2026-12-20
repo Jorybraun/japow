@@ -34,9 +34,9 @@ LINES = {
          (2180, -360), (2580, -301), (3100, -485), (3572, -516), (4052, -468)],
         [332, 412, 496, 588, 664, 736, 816, 904, 988, 1056, 1144, 1224]),
     "East Pillows": (
-        [(348, 360), (628, 340), (940, 394), (1216, 369), (1692, 480),
+        [(348, 360), (548, 360), (628, 340), (940, 394), (1216, 369), (1692, 480),
          (2200, 542), (2752, 490), (3180, 544), (3640, 447), (4052, 390)],
-        [408, 476, 544, 620, 708, 780, 844, 916, 1004, 1080, 1156]),
+        [620, 708, 780, 844, 916, 1004, 1080, 1156]),
     "Birch Glade": (
         [(1428, -30), (1700, 3), (1920, -20), (2380, 70), (2880, 38),
          (3160, -39), (3456, 31), (3840, 85), (4052, 36)],
@@ -157,7 +157,11 @@ def hits(name):
     rng = np.random.default_rng(819 + index)
     while stations[-1] < points[-1][0] - 160:
         stations.append(stations[-1] + 4 * int(rng.integers(16, 24)))
-    for i, x in enumerate(stations):
+    # The three original entrance hits are now the high-resolution chain.
+    # Retain the seeded shapes downstream of the apron.
+    replaced = 3 if name == "East Pillows" else 0
+    rng.random(2 * replaced)
+    for i, x in enumerate(stations, start=replaced):
         kind = ("lip", "pillow", "bank", "lip", "gap", "pillow", "roller")[(i + index) % 7]
         if name == "East Pillows" and i % 3 == 0:
             kind = "pillow"
@@ -232,6 +236,16 @@ def cut_saddle(z, points):
     z[rows] += fade * smooth((30 - np.abs(across)) / 21) * (bench[:, None] - z[rows])
 
 
+def east_shelf(z):
+    # The runtime snow mushrooms in EastPillows.h sit on a continuous
+    # falling apron. A low drift separates it from the right bypass.
+    fade = smooth((X - 300) / 44) * smooth((604 - X) / 48)
+    across = smooth((Y - 318) / 30) * smooth((408 - Y) / 24)
+    shelf = 22 + (X - 348) * .025
+    bank = 1.2 * smooth((352 - Y) / 15) + .68 * smooth((Y - 368) / 4)
+    z += fade * across * (shelf + bank - z)
+
+
 def heights_cm():
     z = massif()
     for name in LINES:
@@ -249,6 +263,7 @@ def heights_cm():
     spread = np.array([np.convolve(row, weights / weights.sum(), "valid") for row in padded])
     variation = drift_noise(np.random.default_rng(471), 53, 32)
     z = fill + smooth((fill - z) / 9) * (spread + variation - fill)
+    east_shelf(z)
     rise = .345 * X
     z = rise + np.maximum.accumulate((z - rise)[::-1], axis=0)[::-1]
     fall = .97 * X
@@ -265,7 +280,8 @@ def validate_lines(cm):
     if np.max(np.diff(z, axis=0)) / STEP >= .35:
         raise ValueError("An uphill bench blocks a fall-line exit")
     for name, (points, _) in LINES.items():
-        last = points[0][0]
+        # The entrance chain is measured at ski resolution in HokkaidoTests.
+        last = 548 if name == "East Pillows" else points[0][0]
         for x, kind, shift, _, _ in hits(name):
             stations = np.arange(x - 16, x + 45, STEP)
             grade = np.diff(profile(z, points, stations, shift)) / STEP
