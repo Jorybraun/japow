@@ -237,6 +237,35 @@ void CheckPowderSwoop(SkiContact snow)
     }
 }
 
+void CheckSweepContact(SkiContact snow)
+{
+    SkiMotion entry;
+    entry.speed = 13.f;
+    entry.lateralDrag = 0.f; // Isolate tail ploughing from lateral scrub.
+    for (auto& ski : entry.skis)
+    {
+        ski.height = -0.08f;
+        ski.yaw = 0.3f;
+    }
+    auto gap = snow;
+    gap.surface = -0.5f;
+    auto sweepLoss = [&](SkiContact leftTail)
+    {
+        auto motion = entry;
+        const JapowSim::SkiProfile profiles[] = {{snow, snow, leftTail}, {snow, snow, gap}};
+        motion.StepProfiles(Tick, {.sweep = 1.f}, profiles);
+        const auto& left = motion.skis[0];
+        const auto& right = motion.skis[1];
+        Require(left.load > left.tipLoad + left.tailLoad && right.load > right.tipLoad && right.tailLoad == 0.f,
+                "Expected loaded boots and a clear right tail");
+        Require((left.tailLoad > 0.f) == (leftTail.surface == snow.surface),
+                "Unexpected left tail contact");
+        return motion.snowLoss - (left.drag + right.drag) * entry.speed * Tick;
+    };
+    Require(std::abs(sweepLoss(gap)) < 1e-4f, "Clear tails still ploughed snow during a sweep");
+    Require(sweepLoss(snow) > 0.01f, "Tail ploughing failed to resume on one-ski contact");
+}
+
 void CheckSkidAndCatch(SkiContact snow)
 {
     SkiMotion entry;
@@ -299,6 +328,7 @@ int main()
     CheckTriggers();
     for (const auto& snow : {Dry, Wet})
     {
+        CheckSweepContact(snow);
         CheckSkidAndCatch(snow);
         CheckShovels(snow);
         CheckHeldArcs(snow, 1.f);

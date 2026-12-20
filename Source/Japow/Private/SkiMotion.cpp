@@ -12,6 +12,7 @@ namespace
 constexpr float Mass = 80.f;
 constexpr float SkiMass = 4.f; // ski, boot and effective lower-leg inertia
 constexpr float BodyMass = Mass - 2.f * SkiMass;
+constexpr float TailAreaShare = 0.25f;
 constexpr float Slope = 24.f * std::numbers::pi_v<float> / 180.f;
 const float NormalGravity = 9.81f * std::cos(Slope);
 const float DownhillGravity = 9.81f * std::sin(Slope);
@@ -194,7 +195,7 @@ unsigned SupportSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& p, floa
     ski.tipLoad = force.normal;
     strip(p.boot, 0.f, ski.height, 0.5f);
     const float frontAndBoot = force.normal;
-    strip(p.tail, -ContactArm, ski.height - tipHeight, 0.25f);
+    strip(p.tail, -ContactArm, ski.height - tipHeight, TailAreaShare);
 
     ski.tailLoad = force.normal - frontAndBoot;
 
@@ -290,8 +291,11 @@ void ResolveSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& snow, PathF
     {
         path.skid += 0.5f * skid;
     }
+    // Fade sweep resistance as the tail unloads below its share of the
+    // ski's weight, even while the boot still rides over a lip.
+    const float sweepLoad = (std::min)(ski.load, ski.tailLoad / TailAreaShare);
     const float plough = (std::min)(ski.grip, (1.3f + 1.3f * m.wedge) * ski.tailLoad * biteDepth * skid +
-                                   0.55f * ski.load * std::abs(m.sweepEffort) * shear);
+                                   0.55f * sweepLoad * std::abs(m.sweepEffort) * shear);
     path.resistance += ski.drag + Scale(m.lateralDrag) * scrub + plough;
     path.across += ski.lateral * std::cos(delta)
                  - ski.load * (snow.gradeY * alongX - snow.gradeX * alongY);
