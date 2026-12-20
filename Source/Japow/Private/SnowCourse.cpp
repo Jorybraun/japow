@@ -11,7 +11,8 @@ constexpr int32 TileSize = 5;
 constexpr int32 Rows = 400 / TileSize;
 constexpr int32 Columns = 30 / TileSize;
 
-FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View)
+FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
+                 const JapowSim::SnowField& Field, float X, float Y)
 {
     float Fraction = 0;
     switch (View)
@@ -21,9 +22,17 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View)
     case ESnowView::Water: Fraction = Snow.water / 0.1f; break;
     case ESnowView::Compaction: Fraction = Snow.compaction; break;
     default:
-        // A shallow packed groove needs contrast even when it faces the sun.
-        return FMath::Lerp(FLinearColor(0.72f, 0.82f, 0.96f), FLinearColor(0.08f, 0.15f, 0.27f),
-                           FMath::Min(1.f, 6.f * Snow.compaction)).ToFColor(false);
+    {
+        // Cool the downhill face. Use the same metre-wide baseline on both
+        // mesh resolutions so adding tracks never moves the crest shading.
+        const float Fall = Field.Undisturbed(X - 0.5f, Y).surface - Field.Undisturbed(X + 0.5f, Y).surface;
+        const float Shade = FMath::SmoothStep(0.f, 0.20f, Fall);
+        const FLinearColor Powder = FMath::Lerp(FLinearColor(0.72f, 0.82f, 0.96f),
+                                                FLinearColor(0.22f, 0.36f, 0.58f), Shade);
+        // A shallow rut needs contrast before the snow is fully packed.
+        const float Groove = FMath::SmoothStep(0.f, 0.075f, Snow.compaction);
+        return FMath::Lerp(Powder, FLinearColor(0.025f, 0.065f, 0.14f), Groove).ToFColor(false);
+    }
     }
     return FMath::Lerp(FLinearColor(0.015f, 0.09f, 0.32f), FLinearColor(1.f, 0.22f, 0.05f),
         FMath::Clamp(Fraction, 0.f, 1.f)).ToFColor(false);
@@ -169,7 +178,7 @@ void ASnowCourse::UpdateTile(int32 Index)
             const double Y = (Index % Columns + double(J) / Steps) * TileSize - 15;
             const auto Snow = Field->Sample(X, Y);
             Points.Add(FVector(X, Y, Snow.surface) * 100.);
-            Colors.Add(SnowColor(Snow, View));
+            Colors.Add(SnowColor(Snow, View, *Field, X, Y));
         }
     }
     DrawGrid(Tiles[Index], Steps + 1, Points, Colors);
