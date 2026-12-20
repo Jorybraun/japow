@@ -12,7 +12,7 @@ inline float MountainRelief(float x, float y)
     // The fade below keeps both height and grade continuous at joins.
     if (x > 2048.f)
     {
-        x = 4096.f - x;
+        x -= 2048.f;
         y = -y;
     }
     y = std::remainder(y, 2048.f);
@@ -40,10 +40,10 @@ inline float MountainRelief(float x, float y)
                  + 0.16f * std::sin(0.19f * x - 0.048f * y) * std::sin(0.077f * y + 0.018f * x);
 
     // Loaded shelf, a broken line of crowns and a broad landing apron.
-    height += 1.35f * ramp((x - 72.f) / 24.f) * ramp((110.f - x) / 7.f) * bump((y + 4.f) / 23.f);
-    height += 0.92f * bump((x - 115.f) / 5.f) * bump((y + 5.f) / 5.f);
-    height += 0.68f * bump((x - 123.f) / 4.f) * bump((y + 2.f) / 4.f);
-    height += 0.74f * bump((x - 130.f) / 5.f) * bump((y + 6.f) / 6.f);
+    height += 0.90f * ramp((x - 72.f) / 24.f) * ramp((110.f - x) / 7.f) * bump((y + 4.f) / 23.f);
+    height += 0.46f * bump((x - 115.f) / 6.f) * bump((y + 5.f) / 5.f);
+    height += 0.39f * bump((x - 123.f) / 5.f) * bump((y + 2.f) / 4.f);
+    height += 0.45f * bump((x - 130.f) / 6.f) * bump((y + 6.f) / 6.f);
     height -= 0.52f * bump((x - 151.f) / 20.f) * bump((y + 3.f) / 24.f);
 
     // A winding channel with a high outside shoulder and a lower exit bank.
@@ -78,8 +78,8 @@ inline float MountainRelief(float x, float y)
     const float dx = rowX - 105.f * row;
     const float dy = std::remainder(y - 8.f * std::sin(row * 2.4f), 39.f);
     const float shoulder = bump(dy / 15.f);
-    height += shoulder * (0.76f * ramp((dx + 14.f) / 13.f) * ramp((3.5f - dx) / 4.f)
-                        + 0.33f * bump((dx - 12.f) / 6.f) + 0.24f * bump((dx - 21.f) / 5.f));
+    height += shoulder * (0.57f * ramp((dx + 14.f) / 13.f) * ramp((3.5f - dx) / 4.f)
+                        + 0.18f * bump((dx - 12.f) / 6.f) + 0.17f * bump((dx - 21.f) / 5.f));
     height += 0.095f * std::sin(x * 0.57f + std::sin(y * 0.53f)) * std::cos(y * 0.54f);
 
     // Sheltered hollows beyond the main line.

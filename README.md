@@ -16,6 +16,12 @@ Pull the right stick back to load the tails or push forward to pressure the tips
 
 Use F or B / Circle outside the tuning menu to return to fresh snow. The finish offers a one-press retry over your tracks. The 400 m regression slope is available with `-SnowGym`.
 
+## Explore Hokkaido
+
+Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad left/right or the arrow keys to choose Summit Ridge, North Bowl, East Pillows, Birch Glade or Village Traverse. Press A or Enter to start. Y or R returns to the selected drop with tracks preserved.
+
+The Blender scene in `Tools/HokkaidoExplore.blend` supplies the large-scale relief. Edit vertices along the 24° slope normal, preserving the grid. Run `blender -b Tools/HokkaidoExplore.blend --python Tools/build_hokkaido_world.py -- --export` to refresh the signed centimetre grid. The snowfield adds smaller lips, wind rolls and moguls at half-metre spacing.
+
 ### Build from source
 
 The first playable uses Unreal Engine 5.9, Visual Studio 2022 C++ Build Tools, Windows SDK 26100 and the .NET Framework 4.8 SDK. Run these commands in PowerShell from the repository root. Set `$ue` to the local engine installation.
