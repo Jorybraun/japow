@@ -120,10 +120,11 @@ JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
     const float Trigger = Player.GetInputAnalogKeyState(Steer < 0 ? EKeys::Gamepad_LeftTriggerAxis :
                                                                   EKeys::Gamepad_RightTriggerAxis);
     const float Sweep = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
-    const float Brake = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
+    const float Pressure = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
     const float Drift = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
+    const float Trim = FMath::Sign(Pressure) * FMath::Clamp((FMath::Abs(Pressure) - 0.12f) / 0.88f, 0.f, 1.f);
     return {Steer, Aft, Player.IsInputKeyDown(EKeys::LeftShift) ? 1.f : Trigger,
-            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f), Drift};
+            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : 0.f, Drift, 0.f, Trim};
 }
 
 float& ASnowSkier::Parameter(int Index)
