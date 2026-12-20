@@ -190,6 +190,11 @@ void ASnowSkier::ResetView()
 
 void ASnowSkier::HandleKeys(APlayerController& Player)
 {
+    if (SavedSnow)
+    {
+        SchoolKeys(Player);
+        return;
+    }
     auto Pressed = [&Player](FKey Key, FKey Pad)
     {
         return Player.WasInputKeyJustPressed(Key) || Player.WasInputKeyJustPressed(Pad);
@@ -198,6 +203,7 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
     if (Pressed(EKeys::F5, EKeys::Gamepad_Special_Left))
     {
         bDebug = !bDebug;
+        bSchoolSelected = false;
     }
 #endif
     if (!bDebug && !Run.moving && Course->IsMountain())
@@ -206,9 +212,24 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
                            - Pressed(EKeys::Left, EKeys::Gamepad_DPad_Left);
         if (Change != 0)
         {
-            constexpr int32 Count = UE_ARRAY_COUNT(Drops);
-            DropIndex = (DropIndex + Change + Count) % Count;
-            ReturnToTop();
+            constexpr int32 SchoolSlot = UE_ARRAY_COUNT(Drops);
+            const int32 Slot = bSchoolSelected ? SchoolSlot : DropIndex;
+            const int32 Next = (Slot + Change + SchoolSlot + 1) % (SchoolSlot + 1);
+            bSchoolSelected = Next == SchoolSlot;
+            if (!bSchoolSelected)
+            {
+                DropIndex = Next;
+                ReturnToTop();
+            }
+        }
+        if (bSchoolSelected)
+        {
+            if (Pressed(EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom) ||
+                Player.WasInputKeyJustPressed(EKeys::LeftMouseButton))
+            {
+                BeginLesson(false, true);
+            }
+            return;
         }
     }
     if (Pressed(EKeys::R, EKeys::Gamepad_FaceButton_Top))
@@ -288,7 +309,11 @@ void ASnowSkier::Tick(float DeltaSeconds)
     Check.Tick(*Player, Run);
 #endif
     HandleKeys(*Player);
-    if (Run.moving)
+    if (SavedSnow)
+    {
+        TickSchool(*Player, DeltaSeconds);
+    }
+    else if (Run.moving)
     {
         const auto Input = Controls(*Player);
         AirInput.shifty = Input.sweep;
@@ -356,6 +381,11 @@ void ASnowGymHUD::DrawHUD()
         return;
     }
     const auto& Line = Skier->Run;
+    if (Skier->SavedSnow)
+    {
+        DrawSchool(*Skier);
+        return;
+    }
     if (!Line.moving && !Skier->bDebug)
     {
         const bool bCrowns = Skier->Course->Snow().HasPillows();
@@ -381,7 +411,14 @@ void ASnowGymHUD::DrawHUD()
                 Line.touchedMiddle ? TEXT("Try releasing at first contact") : TEXT("Stay tucked for a lower line");
             Detail = bCrowns ? TEXT("Fresh snow    B / Circle / F") : TEXT("Switch snow    X / Square / P");
         }
-        const FString Action = bAtEnd ? TEXT("Ride again") : bStart ? TEXT("Drop in") : TEXT("Resume");
+        FString Action = bAtEnd ? TEXT("Ride again") : bStart ? TEXT("Drop in") : TEXT("Resume");
+        if (Skier->bSchoolSelected)
+        {
+            Title = TEXT("Powder School");
+            Cue = TEXT("Follow the coach on Summit Ridge");
+            Detail = TEXT("Powder turn   /   Jump + safety grab");
+            Action = TEXT("Watch coach");
+        }
         const float Unit = FMath::Min(Canvas->SizeX / 1280.f, Canvas->SizeY / 720.f);
         const float Left = Canvas->SizeX - 462.f * Unit;
         const float Top = Canvas->SizeY - 277.f * Unit;
