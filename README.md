@@ -17,6 +17,7 @@ It is being built with **Devin**, on a **Windows VM with an NVIDIA T4 GPU**, usi
 | [.agents/skills/play-test-game/SKILL.md](.agents/skills/play-test-game/SKILL.md) | Play-test skill: build and launch on the Windows T4 VM, play with controller input, what recordings must show |
 | [data/tricks-db.json](data/tricks-db.json) | Freeskiing rotations and grabs database (trick detection, scoring, grab targets) |
 | [docs/tricks-database.md](docs/tricks-database.md) | Readable version of the trick database |
+| [Ski-film builder guide](docs/snow-gym/ski-film.md) | Start here for turn timing, independent ski motion, camera and replay checks |
 | [docs/snow-physics-research.md](docs/snow-physics-research.md) | Snow science, weather-to-physics presets, Steep and AAA snow tech, T4 architecture |
 | [docs/art-direction.md](docs/art-direction.md) | Art direction bible: palette, 16mm camera, character, tree and landmark rules |
 | [decisions.tsv](decisions.tsv) | Decision log (header only for now): `ts, phase, decision, why, evidence, result` |
