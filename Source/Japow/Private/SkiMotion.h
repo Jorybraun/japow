@@ -63,7 +63,7 @@ struct SkiBlade
     float tipLoad = 0.f;
     float tailLoad = 0.f;
     float tailSink = 0.f;
-    float compression = 0.f; // filtered tail preload, 0..1
+    float compression = 0.f; // preload from weighted tails or a flexed, loaded edge
     float legForce = 0.f;
 };
 
@@ -101,13 +101,15 @@ struct SkiMotion
     float torsoYaw = 0.f;
     float torsoRate = 0.f;
     float edgeEffort = 0.f;
-    float carve = 0.f; // committed edge across the fall line
+    float heldSteer = 0.f; // sustained steering on the current side, 0..1
+    float carve = 0.f; // committed edge, 0..1
     float hipSetback = 0.f; // displacement behind the binding, m
     float wedge = 0.f; // deliberate braking stance
     float skid = 0.f; // measured tail shear, 0..1
     float edgeCatch = 0.f; // roll induced by catching the uphill edge, rad
     float sweepEffort = 0.f;
     float flexion = 0.f;
+    float extensionEffort = 0.f; // active opening of the legs, 0..1
     float release = 0.f;
     float steeringWork = 0.f; // net internal yaw work, J
     float legWork = 0.f; // net work from both legs, J

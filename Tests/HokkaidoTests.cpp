@@ -170,6 +170,121 @@ void CheckRemoteContacts()
     }
 }
 
+void CheckLinkedCarves(bool wet, float sign)
+{
+    SnowField field{HokkaidoMountain{}};
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    auto& m = run.motion;
+    m.speed = 11.f;
+    const auto steer = [&](float direction, int ticks)
+    {
+        for (int i = 0; i < ticks; ++i)
+        {
+            run.Advance(Tick, {.steer = direction}, field);
+        }
+    };
+    steer(0.f, 60);
+    const float entrySpeed = m.speed;
+    steer(sign, 24);
+    Require(m.legLean * sign > 0.5f && m.carve == 0.f, "short swing committed to a carve");
+    steer(sign, 276);
+    Require(m.carve > 0.8f && m.heading * sign > 1.f && m.y * sign > 15.f
+            && m.speed > entrySpeed * 0.75f, "stick-only carve lost travel or speed");
+
+    // The feet switch sides before the hips. Keep the same new input
+    // through the fall line and measure the return traverse on the snow.
+    steer(-sign, 12);
+    Require(m.legLean * sign < 0.f && m.lean * sign > 0.f && m.carve == 0.f,
+            "reversal preloaded the next turn");
+    const float y = m.y;
+    steer(-sign, 348);
+    Require(m.heading * sign < -1.f && (y - m.y) * sign > 5.f && std::abs(m.slip) < 0.1f
+            && m.speed > entrySpeed * (wet ? 0.65f : 0.85f), "held reversal failed to carve back across the hill");
+}
+
+void CheckStoppingDistance(bool wet)
+{
+    SnowField field{HokkaidoMountain{}};
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    auto& m = run.motion;
+    m.speed = 11.f;
+    for (int i = 0; i < 60; ++i)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    Require(m.speed > 11.f && m.speed < 13.f, "unexpected brake entry speed");
+    const float start = m.x;
+    for (int i = 0; i < 480; ++i)
+    {
+        run.Advance(Tick, {.brake = 1.f}, field);
+    }
+    Require(m.speed == 0.f && m.x - start > 14.f && m.x - start < 22.f,
+            "full brake stopped abruptly or failed to stop within the runout");
+}
+
+void CheckHandLedTurns(bool wet, float sign)
+{
+    // Condensed from 30.806–41.901 s of the two-stick capture. Hold each
+    // representative post-deadzone input until the indicated 120 Hz tick.
+    // No brake, edge trigger or tuck was present during this sequence.
+    struct Phase
+    {
+        int endTick;
+        SkiInput input;
+    };
+    constexpr Phase phases[] = {
+        {42,   {.steer = -0.8f}},
+        {77,   {.steer = 0.6f, .aft = -0.3f, .sweep = 0.5f}},
+        {115,  {.steer = 0.3f, .aft = -0.45f, .sweep = 1.f}},
+        {176,  {.aft = -0.95f, .sweep = 1.f}},
+        {218,  {}},
+        {247,  {.steer = -1.f, .sweep = -0.5f}},
+        {301,  {}},
+        {318,  {.sweep = -0.9f}},
+        {429,  {.steer = -1.f, .aft = -0.15f, .sweep = -1.f, .pressure = -0.1f}},
+        {454,  {.steer = -0.85f, .aft = -0.5f}},
+        {523,  {}},
+        {590,  {.steer = 0.7f, .aft = -0.15f, .sweep = 0.85f}},
+        {665,  {.steer = 0.35f, .aft = -0.85f, .sweep = 0.95f, .pressure = 0.1f}},
+        {739,  {}},
+        {882,  {.steer = -0.95f, .aft = -0.3f, .sweep = -1.f}},
+        {972,  {.steer = -0.95f, .aft = -0.3f, .sweep = -0.3f, .pressure = 0.9f}},
+        {987,  {.sweep = 0.45f, .pressure = 0.75f}},
+        {1278, {.steer = 0.97f, .aft = -0.1f, .sweep = 0.82f, .pressure = 0.38f}},
+        {1331, {.steer = -0.7f, .aft = -0.6f, .sweep = -1.f, .pressure = -0.1f}},
+    };
+    SnowField field{HokkaidoMountain{}};
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field, 2693.f, -231.f);
+    auto& m = run.motion;
+    m.speed = 10.31f;
+    m.heading = -0.645f * sign;
+    for (auto& ski : m.skis)
+    {
+        ski.yaw = m.heading;
+    }
+    int tick = 0;
+    for (auto phase : phases)
+    {
+        phase.input.steer *= sign;
+        phase.input.sweep *= sign;
+        for (; tick < phase.endTick; ++tick)
+        {
+            run.Advance(Tick, phase.input, field);
+            Require(m.speed > (wet ? 4.f : 6.f), "hand-led turn braked to a crawl");
+        }
+        if (tick == 972 || tick == 1278)
+        {
+            Require(m.heading * phase.input.steer > 0.7f, "sweep failed to carry travel across the fall line");
+        }
+    }
+}
+
 void CheckDescent()
 {
     SnowField field{HokkaidoMountain{}};
@@ -201,5 +316,14 @@ int main()
     CheckSeamAndEdges(false);
     CheckSeamAndEdges(true);
     CheckRemoteContacts();
+    for (bool wet : {false, true})
+    {
+        CheckStoppingDistance(wet);
+        for (float sign : {-1.f, 1.f})
+        {
+            CheckLinkedCarves(wet, sign);
+            CheckHandLedTurns(wet, sign);
+        }
+    }
     CheckDescent();
 }

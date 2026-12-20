@@ -34,7 +34,7 @@ void Athlete(SkiMotion& m, const SkiInput& input, float dt)
     m.legLean = Approach(m.legLean, 0.62f * steer, 22.f, dt);
     // Move the hips inside the arc with the lateral reaction. The feet
     // can change edge while the body is still crossing the skis.
-    m.lean = m.legLean + 0.21f * m.bank;
+    m.lean = Approach(m.lean, m.legLean + 0.21f * m.bank, 13.f, dt);
     const float brake = std::clamp(input.brake, 0.f, 1.f);
     // Keep the old right-stick pressure curve, but only the dedicated brake
     // twists the boots into a wedge. A light pull blends from forward trim.
@@ -46,12 +46,17 @@ void Athlete(SkiMotion& m, const SkiInput& input, float dt)
     m.wedge = Approach(m.wedge, std::sqrt(brake), 10.f, dt);
     m.sweepEffort = Approach(m.sweepEffort, std::clamp(input.sweep, -1.f, 1.f), 18.f, dt);
     m.edgeEffort = Approach(m.edgeEffort, edge * std::abs(steer), 24.f, dt);
-    // Reserve boot follow-through for a held edge across the fall line.
-    const float leanFraction = m.legLean / 0.62f;
-    const float commitment = std::clamp(2.f * std::abs(leanFraction) - 1.f, 0.f, 1.f);
-    const float across = std::clamp((m.heading * leanFraction - 0.3f) / 0.3f, 0.f, 1.f);
-    m.carve = commitment * m.edgeEffort * across;
-    m.flexion = Approach(m.flexion, std::clamp(input.flex, 0.f, 1.f), 16.f, dt);
+    // Feet can redirect quickly in a short swing. Sustained steering rolls
+    // progressively onto the edge even without a trigger. A reversal must
+    // build its own arc, irrespective of which way the skier is travelling.
+    const float commitment = std::clamp(2.f * std::abs(steer) - 1.f, 0.f, 1.f);
+    const auto& outside = m.skis[steer > 0.f ? 0 : 1];
+    const float support = std::clamp(outside.load / (0.5f * Mass * NormalGravity), 0.f, 1.f);
+    m.heldSteer = steer * outside.lateral > 0.f ? Approach(m.heldSteer, support * std::abs(steer), 3.f, dt) : 0.f;
+    m.carve = commitment * std::clamp(2.f * m.heldSteer - 1.f, 0.f, 1.f);
+    const float flex = std::clamp(input.flex, 0.f, 1.f);
+    m.extensionEffort = (std::max)(0.f, m.flexion - flex);
+    m.flexion = Approach(m.flexion, flex, 16.f, dt);
 
     // Retraction responds to falling effort, including a one-thumb change of edge.
     const float effortDrop = oldEffort - std::abs(m.legLean) - 0.45f * m.edgeEffort;
@@ -66,7 +71,7 @@ float TailPressure(const SkiMotion& m)
 float TurnLeg(SkiMotion& m, SkiBlade& ski, float side, float steer, float dt)
 {
     const float leg = m.legLean / 0.62f;
-    const float engagement = m.edgeEffort;
+    const float engagement = (std::max)(m.edgeEffort, 0.72f * m.carve);
     const float roll = m.legLean * (0.67f + 0.57f * engagement) - side * 0.14f * leg * leg;
     // Let the feet flatten before the body finishes moving across them.
     // At centre, align with travel instead of winding up a counter-turn.
@@ -80,13 +85,17 @@ float TurnLeg(SkiMotion& m, SkiBlade& ski, float side, float steer, float dt)
     // Opposite snow moments about the bindings tend to align a loaded ski.
     // On a committed edge let the legs follow the arc. Otherwise the
     // fall-line restoring torque unwinds the boots partway through the turn.
-    const float twist = std::clamp((1.15f + 0.31f * m.carve) * leg - m.heading, -1.f, 1.f);
-    // When the skier is already turning, the sweep opens a skid from
-    // that carve. Adding two full yaw commands over-rotates both feet.
-    const float sweep = 0.65f * m.sweepEffort;
-    const float overlap = std::clamp(leg * m.sweepEffort, 0.f, 1.f);
-    const float restAngle = (1.f - flatten) * twist * (0.46f - 0.07f * engagement)
-                          + sweep * (1.f - 0.60f * overlap) - side * 0.22f * m.wedge;
+    // Ease the boots downhill as the skier loses the speed to sustain a traverse.
+    const float follow = std::clamp((m.speed - 4.f) / 6.f, 0.f, 1.f);
+    const float restore = std::clamp(2.f * std::abs(leg), 0.25f, 1.f);
+    const float twist = std::clamp((1.15f + 0.31f * m.carve * follow) * leg - m.heading * restore, -1.f, 1.f);
+    // With centred pressure the hand leads the edge. A weighted tail or
+    // deliberate counter-sweep opens a skid. Avoid stacking two full twists.
+    const float slash = (std::max)(TailPressure(m), -leg * m.sweepEffort);
+    const float sweep = std::lerp(0.25f, 0.65f, slash) * m.sweepEffort;
+    const float overlap = leg * m.sweepEffort > 0.f ? std::abs(leg) : 0.f;
+    const float restAngle = (1.f - flatten) * twist * (0.36f + 0.03f * engagement)
+                          + sweep * (1.f - overlap) - side * 0.22f * m.wedge;
     const float error = restAngle - (ski.yaw - m.heading);
     // Divide the hip reaction between ski yaw and the fore/aft shear
     // couple that the stance can transmit through the two contacts.
@@ -140,17 +149,18 @@ float LegSupport(SkiMotion& m, SkiBlade& ski, float side, float dt)
     const float extension = m.hipHeight - ski.height;
     const float relativeSpeed = m.hipSpeed - ski.verticalSpeed;
     const float transfer = std::clamp(0.76f * m.lean + 0.30f * m.edgeCatch, -0.65f, 0.65f);
-    // Each leg yields to its own loaded tail. Feathering the edge unloads
-    // the spring, even if the rider stays back through the next turn.
+    // A tuck can load the outside leg without sitting back on the tails.
+    // Only a resolved snow reaction can preload the spring.
     const float pressure = TailPressure(m);
     const float load = std::clamp(ski.tailLoad / 140.f, 0.f, 1.f);
-    const float preload = pressure * load * (0.4f + 0.6f * (std::min)(1.f, std::abs(ski.edge)));
+    const float bite = std::clamp(ski.lateral * ski.edge / (0.5f * Mass * NormalGravity), 0.f, 1.f);
+    const float tail = pressure * load * (0.4f + 0.6f * (std::min)(1.f, std::abs(ski.edge)));
+    const float preload = (std::max)(tail, m.flexion * bite);
     ski.compression = Approach(ski.compression, preload, 12.f, dt);
     const float rebound = Scale(m.turnRebound);
     const float retract = (0.14f + 0.06f * ski.compression) * m.release * rebound;
     // Brace against the last resolved edge reaction. As the edge lets go,
     // the leg takes up that travel and the snow lifts the unloaded ski.
-    const float bite = std::clamp(ski.lateral * ski.edge / (0.5f * Mass * NormalGravity), 0.f, 1.f);
     const float press = 0.04f * ski.compression * bite;
     // Flexion shortens both legs. Standing up pushes through the same springs
     // and boot reactions, so only external contact can lift the whole skier.
@@ -200,7 +210,9 @@ unsigned SupportSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& p, floa
 
     // The ankle shifts the line of action. The snow moment resists pitch.
     const float dive = std::clamp(Scale(m.tipDiveThreshold) - m.speed / 4.f, 0.f, 1.f);
-    const float ankle = ski.legForce * (0.12f * m.trim + 0.55f * m.hipSetback - 0.045f * dive);
+    // As the legs extend, rock onto the loaded tails to lift the shovels.
+    const float rock = 0.28f * m.extensionEffort * ski.compression * Scale(m.turnRebound);
+    const float ankle = ski.legForce * (0.12f * m.trim + 0.55f * m.hipSetback + rock - 0.045f * dive);
     // With no support the boots relax toward neutral instead of tracking
     // the slope beneath an airborne ski.
     const float targetPitch = force.normal > 0.f ? grade : 0.f;
@@ -290,8 +302,13 @@ void ResolveSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& snow, PathF
     {
         path.skid += 0.5f * skid;
     }
-    const float plough = (std::min)(ski.grip, (1.3f + 1.3f * m.wedge) * ski.tailLoad * biteDepth * skid +
-                                   0.55f * ski.load * std::abs(m.sweepEffort) * shear);
+    // A tracking tail cuts in the shovel's wake. Only a sideways tail or
+    // deliberate wedge presents the full buried area to undisturbed snow.
+    const float exposed = std::clamp(4.f * (slip - 0.06f) + m.wedge, 0.f, 1.f);
+    const float tail = (0.45f + 2.15f * m.wedge) * ski.tailLoad * biteDepth * skid * exposed;
+    const float sweep = 0.55f * ski.tailLoad * std::abs(m.sweepEffort) * shear * exposed;
+    // Limit ploughing by the supported weight as well as available edge grip.
+    const float plough = (std::min)({ski.grip, 0.72f * ski.load, tail + sweep});
     path.resistance += ski.drag + Scale(m.lateralDrag) * scrub + plough;
     path.across += ski.lateral * std::cos(delta)
                  - ski.load * (snow.gradeY * alongX - snow.gradeX * alongY);
