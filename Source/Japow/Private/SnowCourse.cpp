@@ -28,27 +28,16 @@ int32 MountainIndex(FIntPoint Cell)
 JapowSim::HokkaidoMountain LoadMountain()
 {
     JapowSim::HokkaidoMountain World;
-    // The Blender exporter writes signed centimetres along the slope normal.
-    constexpr int32 Spacing = 8;
-    constexpr int32 Side = JapowSim::HokkaidoMountain::Length / Spacing + 1;
     TArray<uint8> Bytes;
     const FString Path = FPaths::ProjectContentDir() / TEXT("Mountain/Hokkaido.bin");
-    if (!FFileHelper::LoadFileToArray(Bytes, *Path) || Bytes.Num() != Side * Side * 2)
+    if (!FFileHelper::LoadFileToArray(Bytes, *Path) ||
+        !World.LoadBlenderGrid({Bytes.GetData(), static_cast<std::size_t>(Bytes.Num())}))
     {
         UE_LOG(LogTemp, Error, TEXT("Missing or invalid mountain grid %s"), *Path);
         return World;
     }
-    std::vector<float> Heights;
-    Heights.reserve(Side * Side);
-    for (int32 I = 0; I < Bytes.Num(); I += 2)
-    {
-        const int16 Height = static_cast<int16>(Bytes[I] | (Bytes[I + 1] << 8));
-        Heights.push_back(Height * 0.01f);
-    }
-    if (World.SetHeightmap(Spacing, std::move(Heights)))
-    {
-        UE_LOG(LogTemp, Display, TEXT("JAPOW loaded Blender mountain, %d samples per side"), Side);
-    }
+    UE_LOG(LogTemp, Display, TEXT("JAPOW loaded Blender mountain, %d samples per side"),
+        JapowSim::HokkaidoMountain::BlenderSide);
     return World;
 }
 

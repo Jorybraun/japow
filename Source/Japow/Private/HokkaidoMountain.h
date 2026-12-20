@@ -1,9 +1,10 @@
 #pragma once
 
-#include "MountainRelief.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -42,6 +43,25 @@ class HokkaidoMountain
 public:
     static constexpr int Length = 4096;
     static constexpr int HalfWidth = 2048;
+    static constexpr int BlenderSpacing = 4;
+    static constexpr int BlenderSide = Length / BlenderSpacing + 1;
+
+    // Signed little-endian centimetres along the 24 degree plane normal.
+    bool LoadBlenderGrid(std::span<const std::uint8_t> bytes)
+    {
+        if (bytes.size() != 2 * BlenderSide * BlenderSide)
+        {
+            return false;
+        }
+        std::vector<float> heights;
+        heights.reserve(BlenderSide * BlenderSide);
+        for (std::size_t i = 0; i < bytes.size(); i += 2)
+        {
+            const auto cm = static_cast<std::int16_t>(bytes[i] | (bytes[i + 1] << 8));
+            heights.push_back(cm * 0.01f);
+        }
+        return SetHeightmap(BlenderSpacing, std::move(heights));
+    }
 
     // Optional baked fresh surface replacing procedural relief. Rows run
     // downhill, samples within each row run from -HalfWidth to +HalfWidth.
@@ -80,6 +100,7 @@ public:
     }
 
     const std::vector<MountainLandmark>& Landmarks() const { return landmarks; }
+    bool HasHeightmap() const { return !surface.empty(); }
 
     MountainSite At(float x, float y) const
     {
@@ -97,7 +118,7 @@ public:
         const float folds = std::sin(0.019f * x + 0.012f * y) * std::cos(0.023f * y);
         const float relief = surface.empty()
             ? (24.f - 0.004f * x) * spur + 2.f * folds - 5.f * gully * gully
-            : BakedHeight(x, y) + MountainRelief(x, y);
+            : BakedHeight(x, y);
         const float exposure = 0.55f * spur + 0.25f * folds - 0.2f * gully;
         // Use continuous exposure for cover and wind packing. Vegetation
         // boundaries must never introduce steps in the ski contact surface.
@@ -130,19 +151,41 @@ public:
         return {biome, relief, exposure};
     }
 
-private:
+    // Sample the actual two Blender triangles, split across the same
+    // diagonal as DrawGrid. Outside the domain extend the nearest edge.
     float BakedHeight(float x, float y) const
     {
+        if (!HasHeightmap() || !std::isfinite(x) || !std::isfinite(y))
+        {
+            return 0.f;
+        }
+        x = std::clamp(x, 0.f, float(Length));
+        y = std::clamp(y, float(-HalfWidth), float(HalfWidth));
         const int stride = 2 * HalfWidth / spacing + 1;
         const float row = x / spacing;
-        const float col = (y + HalfWidth) / spacing;
+        const double col = (double(y) + HalfWidth) / spacing;
         const int i = (std::min)(int(row), Length / spacing - 1);
         const int j = (std::min)(int(col), stride - 2);
         const float* p = surface.data() + i * stride + j;
-        return std::lerp(std::lerp(p[0], p[1], col - j),
-                         std::lerp(p[stride], p[stride + 1], col - j), row - i);
+        const float u = row - i;
+        const float v = float(col - j);
+        if (u == 1.f)
+        {
+            return std::lerp(p[stride], p[stride + 1], v);
+        }
+        if (v == 1.f)
+        {
+            return std::lerp(p[1], p[stride + 1], u);
+        }
+        if (u + v <= 1.f)
+        {
+            return p[0] + u * (p[stride] - p[0]) + v * (p[1] - p[0]);
+        }
+        const float h = p[stride + 1];
+        return h + (1.f - u) * (p[1] - h) + (1.f - v) * (p[stride] - h);
     }
 
+private:
     int spacing = 0;
     std::vector<float> surface;
     std::vector<MountainLandmark> landmarks{

@@ -1,220 +1,241 @@
-"""Build the explorable Hokkaido mountain source scene.
+"""Build, re-export or check the 4 km Hokkaido contact mesh in Blender 5.3.
 
-Run with Blender 5.3:
-  blender --background --python Tools/build_hokkaido_world.py
-
-Run with --factory-startup. Pass -- --export after loading the saved scene
-to bake edited vertex heights. Grid rows follow the 24 degree ski slope.
+blender -b --factory-startup --python-exit-code 1 -P Tools/build_hokkaido_world.py
+blender -b Tools/HokkaidoExplore.blend --python-exit-code 1 -P Tools/build_hokkaido_world.py -- --validate
+Use --export after sculpting the local Z axis. It snaps to cm and saves the scene.
 """
 
 import math
-import struct
 from pathlib import Path
+import sys
 
 import bpy
-import sys
-from mathutils import Vector
+from mathutils import Matrix, Vector
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hokkaido_terrain import LINES, SIDE, SIZE, STEP, X, Y, centre, heights_cm, hits, traverses, validate_lines
 
 ROOT = Path(__file__).resolve().parents[1]
 BLEND_PATH = ROOT / "Tools" / "HokkaidoExplore.blend"
 RAW_PATH = ROOT / "Content" / "Mountain" / "Hokkaido.bin"
-GRID_SIZE = 513
-STEP = 8
 PITCH = math.radians(24)
-SLOPE = math.sin(PITCH)
-NORMAL = math.cos(PITCH)
-
-# Outcrops beside the five entrances, in full-scale downhill/across metres.
-# The abrupt side is the cut. A longer ramp on its back lets skis traverse it.
-SPURS = ((80, -48), (344, -112), (416, 312), (1504, 16), (2960, -1032))
+SLOPE = Matrix.Rotation(PITCH, 4, "X")
 
 
-def volcanic_spurs(along, across):
-    for center, crest in SPURS:
-        u = (along - center) / 42
-        if abs(u) >= 1:
-            continue
-        offset = (across - crest) * (-1 if crest in (-48, 312) else 1)
-        width = 8 if offset < 0 else 28
-        v = offset / width
-        if abs(v) < 1:
-            return 7.6 * (1 - u * u) ** 3 * (1 - v * v) ** 2
-    return 0
+def triangles():
+    # The diagonal from (row+1,col) to (row,col+1) matches DrawGrid in UE.
+    corners = np.arange(SIDE ** 2, dtype=np.int32).reshape(SIDE, SIDE)[:-1, :-1]
+    indices = [0, SIDE, 1, SIDE, SIDE + 1, 1]
+    return corners.reshape(-1, 1) + np.array(indices, dtype=np.int32)
 
 
-def gaussian(x, y, cx, cy, sx, sy):
-    return math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2))
+def coordinates(cm):
+    # Keep the rotation on the object so local Z is the exact float value
+    # SnowCourse loads. World positions never round-trip through a tilted plane.
+    points = np.empty((SIDE, SIDE, 3), dtype=np.float32)
+    points[:, :, 0] = Y
+    points[:, :, 1] = -X
+    points[:, :, 2] = cm * np.float32(.01)
+    return points
 
 
-def elevation(x, y):
-    # North rises toward an old volcanic summit. Wide asymmetric shoulders
-    # create traversable side slopes instead of a single downhill corridor.
-    z = 0.0
-    z += 285.0 * gaussian(x, y, 40.0, 690.0, 470.0, 360.0)
-    z += 115.0 * gaussian(x, y, -580.0, 350.0, 310.0, 620.0)
-    z += 92.0 * gaussian(x, y, 620.0, 260.0, 350.0, 560.0)
-
-    # Three broad bowls cut into the mountain. Their shoulders remain
-    # connected, allowing traverses and route changes above the tree line.
-    z -= 130.0 * gaussian(x, y, -360.0, 370.0, 230.0, 300.0)
-    z -= 156.0 * gaussian(x, y, 70.0, 300.0, 270.0, 340.0)
-    z -= 112.0 * gaussian(x, y, 470.0, 210.0, 220.0, 300.0)
-
-    # Fall-line gullies and wind lips break the faces into skiable terrain.
-    for center, width, depth in ((-470.0, 90.0, 42.0), (-120.0, 72.0, 36.0), (270.0, 84.0, 40.0)):
-        meander = center + 70.0 * math.sin((y + 120.0) * 0.004)
-        z -= depth * math.exp(-((x - meander) / width) ** 2) * gaussian(x, y, center, 30.0, 900.0, 780.0)
-
-    # Connected rollers and pillows are strongest inside the glades. They
-    # disappear near the summit ridge and village so both remain readable.
-    glade = gaussian(x, y, 0.0, -70.0, 920.0, 720.0)
-    rollers = (
-        math.sin(0.022 * y + 0.006 * x)
-        + 0.55 * math.sin(0.037 * y - 0.011 * x + 1.7)
-        + 0.30 * math.sin(0.064 * y + 0.025 * x)
-    )
-    z += glade * 13.0 * rollers
-    for px, py, radius, height in (
-        (-410, 40, 48, 26), (-330, -75, 58, 31), (-245, -210, 65, 35),
-        (-55, 110, 54, 28), (25, -35, 72, 38), (115, -190, 62, 32),
-        (330, 35, 70, 36), (440, -125, 61, 30), (520, -275, 76, 39),
-    ):
-        z += height * gaussian(x, y, px, py, radius, radius * 0.78)
-
-    # Quiet runout and village bench at the south edge.
-    village = gaussian(x, y, 80.0, -830.0, 520.0, 150.0)
-    bench = 0.05 * x
-    z = z * (1.0 - 0.84 * village) + bench * 0.84 * village
-    return z
+def check_mesh(terrain, snap=False):
+    mesh = terrain.data
+    if (len(mesh.vertices) != SIDE ** 2 or len(mesh.polygons) != 2 * (SIDE - 1) ** 2
+            or len(mesh.loops) != 3 * len(mesh.polygons) or terrain.modifiers or mesh.shape_keys):
+        raise ValueError("Preserve the authored triangle grid")
+    if not np.allclose(terrain.matrix_world, SLOPE, rtol=0, atol=1e-6):
+        raise ValueError("Preserve the 24 degree object transform")
+    indices = np.empty(len(mesh.loops), dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", indices)
+    if not np.array_equal(indices, triangles().ravel()):
+        raise ValueError("Triangle diagonals or vertex order changed")
+    points = np.empty((SIDE, SIDE, 3), dtype=np.float32)
+    mesh.vertices.foreach_get("co", points.ravel())
+    cm = np.rint(points[:, :, 2] * 100)
+    if not np.all(np.isfinite(cm) & (np.abs(cm) <= 32767)):
+        raise ValueError("Relief must fit signed centimetres")
+    cm = cm.astype("<i2")
+    expected = coordinates(cm)
+    if not np.array_equal(points[:, :, :2], expected[:, :, :2]):
+        raise ValueError("Move vertices along local Z only")
+    if not np.array_equal(points, expected):
+        if not snap:
+            raise ValueError("Sub-centimetre edits require --export")
+        mesh.vertices.foreach_set("co", expected.ravel())
+        mesh.update()
+    return cm
 
 
-def position(x, y):
-    # Design coordinates are half scale, with north uphill in the source scene.
-    along = 2 * (1024 - y)
-    relief = 0.42 * elevation(x, y) + volcanic_spurs(along, 2 * x)
-    return (2 * x, -along * NORMAL - relief * SLOPE, relief * NORMAL - along * SLOPE)
+def material(name, color):
+    paint = bpy.data.materials.new(name)
+    paint.diffuse_color = (*color, 1)
+    paint.roughness = .94
+    shader = paint.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = paint.diffuse_color
+    shader.inputs["Roughness"].default_value = paint.roughness
+    return paint
 
 
-def export():
-    terrain = bpy.data.objects["HokkaidoMountain"]
-    vertices = terrain.data.vertices
-    if len(vertices) != GRID_SIZE ** 2:
-        raise ValueError("Preserve grid topology when sculpting")
-    data = bytearray()
-    for index, vertex in enumerate(vertices):
-        x, y, z = terrain.matrix_world @ vertex.co
-        row, col = divmod(index, GRID_SIZE)
-        if abs(x - (col * STEP - 2048)) > 0.01 or abs(y * NORMAL + z * SLOPE + row * STEP) > 0.01:
-            raise ValueError("Move vertices along the slope normal only")
-        data.extend(struct.pack("<h", round((z * NORMAL - y * SLOPE) * 100)))
-    RAW_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RAW_PATH.write_bytes(data)
-
-
-def make_material(name, color, roughness=0.8):
-    material = bpy.data.materials.new(name)
-    material.diffuse_color = (*color, 1.0)
-    material.roughness = roughness
-    return material
-
-
-def make_route(name, points, color):
-    curve = bpy.data.curves.new(name, "CURVE")
-    curve.dimensions = "3D"
-    curve.bevel_depth = 1.8
-    curve.bevel_resolution = 2
-    spline = curve.splines.new("BEZIER")
-    spline.bezier_points.add(len(points) - 1)
-    for point, (x, y) in zip(spline.bezier_points, points):
-        point.co = Vector(position(x, y)) + Vector((0, 0, 4))
-        point.handle_left_type = "AUTO"
-        point.handle_right_type = "AUTO"
-    route = bpy.data.objects.new(name, curve)
-    route.data.materials.append(make_material(f"{name}_Guide", color, 0.45))
-    bpy.context.collection.objects.link(route)
-    route.hide_render = True
-    route["purpose"] = "designer_route"
-    return route
-
-
-def add_landmark(name, x, y, kind):
-    bpy.ops.object.empty_add(type="CUBE", location=Vector(position(x, y)) + Vector((0, 0, 8)))
-    marker = bpy.context.object
-    marker.name = name
-    marker.empty_display_size = 22.0
-    marker["japow_landmark"] = kind
-    return marker
-
-
-def build():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-
-    vertices = []
-    for row in range(GRID_SIZE):
-        for column in range(GRID_SIZE):
-            vertices.append(position(column * STEP / 2 - 1024, 1024 - row * STEP / 2))
-
-    faces = []
-    for row in range(GRID_SIZE - 1):
-        for column in range(GRID_SIZE - 1):
-            a = row * GRID_SIZE + column
-            faces.append((a, a + GRID_SIZE, a + GRID_SIZE + 1, a + 1))
-
+def mountain(cm):
     mesh = bpy.data.meshes.new("HokkaidoMountain_4km")
-    mesh.from_pydata(vertices, [], faces)
-    mesh.update()
+    faces = triangles()
+    mesh.vertices.add(SIDE ** 2)
+    mesh.vertices.foreach_set("co", coordinates(cm).ravel())
+    mesh.loops.add(faces.size)
+    mesh.loops.foreach_set("vertex_index", faces.ravel())
+    mesh.polygons.add(faces.size // 3)
+    mesh.polygons.foreach_set("loop_start", np.arange(0, faces.size, 3, dtype=np.int32))
+    mesh.update(calc_edges=True)
+    mesh.materials.append(material("Powder", (.91, .88, .87)))
+    mesh.materials.append(material("Wind slab", (.52, .46, .51)))
+    mesh.materials.append(material("Crimson scoria", (.26, .014, .033)))
+    mesh.materials.append(material("Basalt", (.017, .009, .017)))
+    normals = np.empty((len(mesh.polygons), 3), dtype=np.float32)
+    mesh.polygons.foreach_get("normal", normals.ravel())
+    vertical = normals @ np.array(SLOPE[2][:3])
+    bands = np.select([vertical < .52, vertical < .59, vertical < .73], [3, 2, 1], default=0)
+    mesh.polygons.foreach_set("material_index", bands.astype(np.int32))
     terrain = bpy.data.objects.new("HokkaidoMountain", mesh)
-    bpy.context.collection.objects.link(terrain)
-    terrain.data.materials.append(make_material("ReadableSnow", (0.72, 0.78, 0.86)))
-    terrain["source_of_truth"] = "Blender sculpt and Hokkaido.bin"
-    terrain["world_size_m"] = GRID_SIZE * STEP - STEP
-    terrain["grid_size"] = GRID_SIZE
+    bpy.context.scene.collection.objects.link(terrain)
+    terrain.rotation_euler.x = PITCH
+    terrain["world_size_m"] = SIZE
+    terrain["grid_size"] = SIDE
+    terrain["sculpt_axis"] = "Local Z, centimetre increments"
+    return terrain
 
+
+def position(cm, x, y):
+    row, col = x / STEP, (y + SIZE / 2) / STEP
+    i, j = min(int(row), SIDE - 2), min(int(col), SIDE - 2)
+    u, v = row - i, col - j
+    a, b, c, d = cm[i:i + 2, j:j + 2].astype(float).ravel()
+    if u + v <= 1:
+        z = a + u * (c - a) + v * (b - a)
+    else:
+        z = d + (1 - u) * (b - d) + (1 - v) * (c - d)
+    return SLOPE @ Vector((y, -x, z / 100))
+
+
+def guides(cm):
     routes = bpy.data.collections.new("Designer Routes")
     bpy.context.scene.collection.children.link(routes)
-    bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children[routes.name]
-    make_route("North Bowl Traverse", [(-80, 890), (-310, 660), (-430, 400), (-370, 110), (-470, -250), (-260, -610)], (0.82, 0.05, 0.05))
-    make_route("Central Porpoise Line", [(30, 900), (80, 650), (-60, 430), (35, 190), (-50, -80), (95, -360), (40, -690)], (0.95, 0.22, 0.08))
-    make_route("East Pillow Line", [(180, 850), (430, 610), (520, 330), (360, 40), (510, -270), (300, -620)], (0.68, 0.02, 0.12))
-    make_route("Village Traverse", [(-540, -420), (-280, -580), (40, -700), (270, -780)], (0.12, 0.18, 0.24))
+    routes.hide_render = True
+    red = material("Ski lines", (.76, .011, .049))
+    paths = {name: points for name, (points, _) in LINES.items()}
+    paths.update(traverses())
+    for name, points in paths.items():
+        curve = bpy.data.curves.new(name, "CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = .68
+        curve.bevel_resolution = 0
+        spline = curve.splines.new("POLY")
+        stations = range(points[0][0], points[-1][0] + 1, STEP)
+        spline.points.add(len(stations) - 1)
+        for point, x in zip(spline.points, stations):
+            world = position(cm, x, centre(points, x)) + Vector((0, 0, 2))
+            point.co = (*world, 1)
+        route = bpy.data.objects.new(name, curve)
+        route.data.materials.append(red)
+        route["purpose"] = "designer_route"
+        routes.objects.link(route)
+        if name not in LINES:
+            continue
+        markers = bpy.data.collections.new(name + " features")
+        routes.children.link(markers)
+        markers.hide_viewport = True
+        for x, kind, shift, _, _ in hits(name):
+            marker = bpy.data.objects.new(f"{name} | {x} m | {kind}", None)
+            marker.location = position(cm, x, centre(points, x) + shift)
+            marker.empty_display_type = "CIRCLE"
+            marker.empty_display_size = 6
+            markers.objects.link(marker)
 
     landmarks = bpy.data.collections.new("Japanese Landmarks")
     bpy.context.scene.collection.children.link(landmarks)
-    bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children[landmarks.name]
-    add_landmark("Summit Wind Shrine", -85, 850, "hokora_shrine")
-    add_landmark("Old Ropeway Top", 315, 710, "ropeway_station")
-    add_landmark("Birch Glade Gate", -15, 310, "trail_marker")
-    add_landmark("Sasa Bamboo Belt", -600, -170, "sasa_biome")
-    add_landmark("Snow Road Cut", 520, -690, "snow_road")
-    add_landmark("Onsen Village", 80, -850, "onsen_village")
+    for name, x, y, kind in [
+        ("Summit Wind Shrine", 348, -170, "hokora_shrine"),
+        ("Old Ropeway Top", 628, 630, "ropeway_station"),
+        ("Birch Glade Gate", 1428, -30, "trail_marker"),
+        ("Sasa Bamboo Belt", 2388, -1200, "sasa_biome"),
+        ("Snow Road Cut", 3428, 1040, "snow_road"),
+        ("Onsen Village", 3748, 160, "onsen_village"),
+    ]:
+        marker = bpy.data.objects.new(name, None)
+        marker.location = position(cm, x, y) + Vector((0, 0, 8))
+        marker.empty_display_type = "CUBE"
+        marker.empty_display_size = 12
+        marker["japow_landmark"] = kind
+        landmarks.objects.link(marker)
 
-    # Japanese winter light. The terrain material stays light enough to read
-    # tracks while the low sun creates the approved crimson-black shadows.
-    world = bpy.context.scene.world or bpy.data.worlds.new("Hokkaido Storm")
-    bpy.context.scene.world = world
-    world.color = (0.025, 0.032, 0.055)
+
+def lighting(scene, cm):
+    scene.world = bpy.data.worlds.new("Winter dusk")
+    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (.12, .019, .04, 1)
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 48
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 1
+    scene.render.resolution_x = 1600
+    scene.render.resolution_y = 1000
     bpy.ops.object.light_add(type="SUN", location=(-500, -700, 1500))
     sun = bpy.context.object
     sun.name = "Low Winter Sun"
-    sun.rotation_euler = (math.radians(41), math.radians(-17), math.radians(-28))
-    sun.data.energy = 2.1
-    sun.data.color = (1.0, 0.30, 0.18)
-    sun.data.angle = math.radians(3.0)
+    sun.rotation_euler = (math.radians(24), math.radians(-64), math.radians(-12))
+    sun.data.energy = 6.5
+    sun.data.color = (1, .95, .93)
+    sun.data.angle = math.radians(2)
+    for name, target, offset, scale in [
+        ("Summit and North Bowl", position(cm, 545, -100), (1060, -1750, 640), 1340),
+        ("World Overview", position(cm, 2048, 0), (1450, -5400, 1950), 5500),
+    ]:
+        bpy.ops.object.camera_add(location=target + Vector(offset))
+        camera = bpy.context.object
+        camera.name = name
+        camera.rotation_euler = (-Vector(offset)).to_track_quat("-Z", "Y").to_euler()
+        camera.data.type = "ORTHO"
+        camera.data.ortho_scale = scale
+        camera.data.clip_end = 15000
+        scene.camera = camera
+    for area in bpy.context.screen.areas:
+        if area.type == "VIEW_3D":
+            view = area.spaces.active
+            view.clip_end = 15000
+            view.shading.color_type = "MATERIAL"
+            view.region_3d.view_location = target
+            view.region_3d.view_rotation = camera.rotation_euler.to_quaternion()
+            view.region_3d.view_distance = 3700
 
-    bpy.ops.object.camera_add(location=(1300, -1550, 1250))
-    camera = bpy.context.object
-    camera.name = "World Overview"
-    bpy.context.scene.camera = camera
-    camera.location = (2800, -5400, 2200)
-    direction = Vector((0, -1800, -800)) - camera.location
-    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens = 30
-    camera.data.clip_end = 15000
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if not args:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        cm = heights_cm()
+        validate_lines(cm)
+        terrain = mountain(cm)
+        guides(cm)
+        lighting(bpy.context.scene, cm)
+        bpy.context.view_layer.update()
+        if not np.array_equal(check_mesh(terrain), cm):
+            raise ValueError("Blender mesh differs from authored elevations")
+    elif args in (["--export"], ["--validate"]):
+        terrain = bpy.data.objects["HokkaidoMountain"]
+        cm = check_mesh(terrain, snap=args == ["--export"])
+        if args == ["--validate"]:
+            validate_lines(cm)
+            if RAW_PATH.read_bytes() != cm.tobytes():
+                raise ValueError("Runtime terrain differs from the saved scene")
+            print(f"Verified {cm.size} vertices and {len(terrain.data.polygons)} triangles")
+            return
+    else:
+        raise ValueError("Expected --export or --validate")
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH), compress=True)
+    RAW_PATH.parent.mkdir(parents=True, exist_ok=True)
+    RAW_PATH.write_bytes(cm.tobytes())
 
 
-if "--export" not in sys.argv:
-    build()
-export()
+if __name__ == "__main__":
+    main()

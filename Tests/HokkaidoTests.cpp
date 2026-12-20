@@ -1,10 +1,12 @@
-// Compile as C++20 with SkiMotion.cpp, SnowField.cpp and SnowRun.cpp.
+// Compile as C++20 with SkiMotion.cpp, SnowField.cpp and SnowRun.cpp. Run from the repo root.
 #include "../Source/Japow/Private/SnowRun.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <limits>
 
 namespace
@@ -192,6 +194,85 @@ void CheckDescent()
     }
     Require(run.crossings > 0, "lost approach tracks on retry");
 }
+
+void CheckBlenderTerrain()
+{
+    std::ifstream file("Content/Mountain/Hokkaido.bin", std::ios::binary);
+    const std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>{file}, {});
+    HokkaidoMountain world;
+    Require(!world.LoadBlenderGrid({}) && world.LoadBlenderGrid(bytes), "Blender grid import");
+    SnowField field{world};
+    constexpr int side = HokkaidoMountain::BlenderSide;
+    constexpr int step = HokkaidoMountain::BlenderSpacing;
+    const auto height = [&](int i, int j)
+    {
+        const int k = 2 * (i * side + j);
+        const int cm = bytes[k] + 256 * int(bytes[k + 1]);
+        return (cm < 32768 ? cm : cm - 65536) * .01f;
+    };
+    for (int i = 0; i < side; ++i)
+    {
+        for (int j = 0; j < side; ++j)
+        {
+            const float x = float(i * step);
+            const float y = float(j * step - HokkaidoMountain::HalfWidth);
+            Require(field.Sample(x, y).surface == height(i, j), "Blender vertex mismatch");
+            if (i == side - 1 || j == side - 1)
+            {
+                continue;
+            }
+            // Off both the half-metre cover grid and the 5 cm track grid.
+            const float edge = .21875f * height(i + 1, j) + .28125f * height(i, j + 1);
+            const float a = field.Undisturbed(x + .875f, y + 1.125f).surface;
+            const float b = field.Sample(x + 2.875f, y + 3.125f).surface;
+            Require(std::abs(a - (.5f * height(i, j) + edge)) < .0001f &&
+                    std::abs(b - (.5f * height(i + 1, j + 1) + edge)) < .0001f,
+                    "contact cut across triangle diagonal");
+        }
+    }
+    Require(field.EditedTileCount() == 0, "sampling mesh materialized tracks");
+    const float lip = field.Sample(64, 0).surface;
+    field.Stamp(64, 0, 0, .25f);
+    Require(field.Sample(64, 0).surface < lip && field.Undisturbed(64, 0).surface == lip,
+            "deformation changed the imported base");
+
+    // Same starts as SnowGym. Even without steering, each must clear a
+    // natural takeoff, reconnect with the snow and keep running to the fan.
+    struct Drop { float x, y; };
+    for (Drop start : {Drop{4, 0}, Drop{268, -160}, Drop{348, 360}, Drop{1428, -30}, Drop{2888, -1080}})
+    {
+        field.Reset(false);
+        SnowRun run;
+        run.Begin(field, start.x, start.y);
+        run.ToggleMovement(field);
+        int ticks = 0, flight = 0, landings = 0;
+        float peakSpeed = 0.f;
+        while (run.moving && ticks < 120 * 300)
+        {
+            run.Advance(Tick, {}, field);
+            const auto& m = run.motion;
+            Require(std::isfinite(m.speed) && std::isfinite(m.hipHeight) && !m.hitBoundary,
+                    "unstable baked descent");
+            peakSpeed = (std::max)(peakSpeed, m.speed);
+            if (m.skis[0].load + m.skis[1].load == 0.f)
+            {
+                ++flight;
+            }
+            else
+            {
+                if (flight >= 30)
+                {
+                    ++landings;
+                }
+                flight = 0;
+            }
+            ++ticks;
+        }
+        Require(run.AtEnd() && peakSpeed > 17.f && landings >= 3, "drop lacks speed, airs or exit");
+        std::printf("Drop %.0f,%.0f: %.1f s, peak %.1f m/s, %d landings after >=250 ms unloaded\n",
+                    start.x, start.y, ticks * Tick, peakSpeed, landings);
+    }
+}
 }
 
 int main()
@@ -202,4 +283,5 @@ int main()
     CheckSeamAndEdges(true);
     CheckRemoteContacts();
     CheckDescent();
+    CheckBlenderTerrain();
 }

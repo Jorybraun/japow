@@ -178,7 +178,10 @@ SnowField::Column SnowField::Fresh(float gx, float gy) const
             }
             const auto site = mountain->At(float(i * CoarseStep) / PerMetre,
                                            float(j * CoarseStep - endY / 2) / PerMetre);
-            entry = {i, j, Cover(site.relief, 1.2f - 0.48f * site.exposure, site.exposure)};
+            // For a Blender mesh, store only the deformation in the tiles.
+            // Interpolating the rock here would round off triangle edges.
+            const float surface = mountain->HasHeightmap() ? 0.f : site.relief;
+            entry = {i, j, Cover(surface, 1.2f - 0.48f * site.exposure, site.exposure)};
             return entry.cover;
         };
         const Column corners[] = {vertex(ix, iy), vertex(ix, iy + 1),
@@ -265,6 +268,10 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     if (!mountain)
     {
         column.surface += pillowLine ? PillowLine(x, y) : 2.25f * TurnProfile(x, y);
+    }
+    else if (mountain->HasHeightmap())
+    {
+        column.surface += mountain->BakedHeight(x, y);
     }
     // Interpolate conserved quantities before recovering the intensive ones.
     const float invDepth = column.depth > 0.f ? 1.f / column.depth : 0.f;

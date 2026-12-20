@@ -20,7 +20,9 @@ Use F or B / Circle outside the tuning menu to return to fresh snow. The finish 
 
 Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad left/right or the arrow keys to choose Summit Ridge, North Bowl, East Pillows, Birch Glade or Village Traverse. Press A or Enter to start. Y or R returns to the selected drop with tracks preserved.
 
-The Blender scene in `Tools/HokkaidoExplore.blend` supplies the large-scale relief. Edit vertices along the 24° slope normal, preserving the grid. Run `blender -b Tools/HokkaidoExplore.blend --python Tools/build_hokkaido_world.py -- --export` to refresh the signed centimetre grid. The snowfield adds smaller lips, wind rolls and moguls at half-metre spacing.
+The Blender 5.3.1 scene in `Tools/HokkaidoExplore.blend` supplies the entire fresh surface, including the lips and creek gaps. The 4 m triangle grid uses local Z along the 24° slope normal. SnowField interpolates those triangles and adds track deformation separately.
+
+Edit local Z only and preserve the triangle order. Run `blender -b Tools/HokkaidoExplore.blend --python-exit-code 1 -P Tools/build_hokkaido_world.py -- --export` to snap the mesh to centimetres, save the scene and refresh `Content/Mountain/Hokkaido.bin`. Replace `--export` with `--validate` to check mesh parity, feature spacing, landings and traverses. To regenerate both assets from the route definitions, run `blender -b --factory-startup --python-exit-code 1 -P Tools/build_hokkaido_world.py`.
 
 ### Build from source
 
