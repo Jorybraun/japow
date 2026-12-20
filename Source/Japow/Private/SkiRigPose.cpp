@@ -92,8 +92,11 @@ void Swing(SkiRigPose::Side& side, const SkiMotion& m, int index, const Axes& ch
     // before the new edge. The basket stays behind it during preparation.
     const double lead = (std::max)(Unit(-sign * m.lean / 0.58), Unit(reach / 0.36));
     const double flare = 0.20 + 0.14 * Unit(sign * m.lean / 0.62) + 0.22 * std::abs(m.edgeCatch);
-    const RigPoint carry = side.shoulder + chest.forward * (0.27 + 0.16 * lead)
-        + out * flare - Up * (0.19 - 0.085 * lead + 0.06 * settle);
+    // Open the elbow on the forward punch and let the hand settle lower
+    // through compression. Leave room to flex again at pole contact.
+    const RigPoint arm = chest.forward * (0.32 + 0.20 * lead)
+        + out * flare - Up * (0.29 - 0.12 * lead + 0.06 * settle);
+    const RigPoint carry = side.shoulder + Direction(arm) * (std::min)(arm.length(), 2. * ArmLink - 0.03);
     const double drop = std::clamp(carry.z - 0.18 + 0.08 * lead, 0.25, 0.99);
     const double back = std::sqrt(PoleLength * PoleLength - drop * drop - 0.24 * 0.24);
     RigPoint shaft = out * 0.24 - chest.forward * back - Up * drop;
