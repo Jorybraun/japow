@@ -56,6 +56,8 @@ void CheckSkidAndCatch(SkiContact snow)
 
     constexpr SkiInput Aft{0.f, 1.f};
     const auto coast = Ride(entry, 60, {}, snow);
+    const auto partial = Ride(entry, 120, {0.f, 0.f, 0.f, 0.4f}, snow);
+    Require(partial.skid > 0.3f && partial.speed < entry.speed, "Moderate brake missed tail shear");
     const auto skid = Ride(entry, 60, Aft, snow);
     Require(skid.hipSetback > 0.2f && skid.skid > 0.5f && skid.speed < coast.speed - 1.f,
             "Deep aft stance failed to scrub speed");
