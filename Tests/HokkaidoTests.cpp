@@ -196,27 +196,57 @@ void CheckDescent()
     Require(run.crossings > 0, "lost approach tracks on retry");
 }
 
-void CheckEastPillows(SnowField& field)
+void CheckEastGeometry(const SnowField& field)
 {
     const auto& world = *field.Mountain();
-    // Verify the runtime patch feathers to zero before its bounds.
-    for (int x = 348; x <= 546; ++x)
+    // Walk the near mesh in 10 cm increments. Even a steep wall must
+    // advance in world X once the slope frame is rotated 24 degrees.
+    constexpr float sin24 = .40673664f;
+    constexpr float cos24 = .91354546f;
+    for (int j = 3420; j <= 3750; ++j)
     {
-        Require(EastPillowRelief(float(x), 348) == 0.f && EastPillowRelief(float(x), 372) == 0.f,
-                "cross-slope relief seam");
+        const float y = j / 10.f;
+        float previous = world.AuthoredHeight(335.9f, y);
+        for (int i = 3360; i <= 5480; ++i)
+        {
+            const float x = i / 10.f;
+            const float z = world.AuthoredHeight(x, y);
+            const float snow = EastPillowSnow(x, y);
+            Require(snow >= 0.f && snow <= 1.f, "invalid snow weight");
+            Require(.1f * cos24 + (z - previous) * sin24 > 0.f, "riser folds backwards");
+            if (i == 3360 || i == 5480 || j == 3420 || j == 3750)
+            {
+                Require(z == world.BakedHeight(x, y) && snow == 0.f, "staircase seam");
+            }
+            previous = z;
+        }
     }
-    for (int y = 348; y <= 372; ++y)
-    {
-        Require(EastPillowRelief(348, float(y)) == 0.f && EastPillowRelief(546, float(y)) == 0.f,
-                "downhill relief seam");
-    }
-    for (const auto& cap : EastPillows)
+    const auto checkAnchor = [&](const EastPillow& cap)
     {
         const float top = world.BakedHeight(cap.x, cap.y) + cap.height;
-        Require(field.Sample(cap.x, cap.y).surface == top && world.At(cap.x, cap.y).relief == top,
-                "rock and snow crown anchors differ");
-        Require(EastPillowRelief(cap.x, cap.y + cap.radius) < -.3f &&
-                EastPillowRelief(cap.x, cap.y - cap.radius) < -.3f, "missing side pockets");
+        Require(field.Sample(cap.x, cap.y).surface == top && world.At(cap.x, cap.y).relief == top &&
+                EastPillowSnow(cap.x, cap.y) == 1.f, "rock and snow crown anchors differ");
+    };
+    for (const auto& cap : EastPillowFlanks)
+    {
+        checkAnchor(cap);
+    }
+    float start = 348.f;
+    for (const auto& cap : EastPillows)
+    {
+        checkAnchor(cap);
+        const float rim = EastPillowRim(cap, 360);
+        const float foot = EastPillowFoot(cap, 360);
+        const auto z = [&](float x) { return field.Undisturbed(x, 360).surface; };
+        const float rise = z(rim) - z(start);
+        const float tread = 24.f - std::atan2(rise, rim - start) * 57.29578f;
+        const float drop = (foot - rim) * sin24 + (z(rim) - z(foot)) * cos24;
+        const float face = 24.f + std::atan2(z(rim) - z(foot), foot - rim) * 57.29578f;
+        Require(tread >= 0.f && tread <= 9.f && rim - start > 10.f, "steep or short tread");
+        Require(drop >= 3.f && drop <= 5.1f && face > 85.f && face < 90.f, "shallow riser");
+        Require(EastPillowSnow(rim, 360) > .8f && EastPillowSnow(foot, 360) < .01f, "snow on wall");
+        std::printf("Rim %.1f: tread %.1f deg, face %.1f deg, drop %.2f m\n", rim, tread, face, drop);
+        start = foot;
     }
     // Sight line from a standing start to the first crown.
     const auto& first = EastPillows.front();
@@ -228,6 +258,11 @@ void CheckEastPillows(SnowField& field)
         Require(field.Sample(std::lerp(348.f, first.x, t), std::lerp(360.f, first.y, t)).surface <
                 std::lerp(eye, top, t), "first pillow hidden by approach");
     }
+}
+
+void CheckEastPillows(SnowField& field)
+{
+    CheckEastGeometry(field);
     for (bool wet : {false, true})
     {
         for (float y : {360.f, 376.f})
@@ -241,7 +276,7 @@ void CheckEastPillows(SnowField& field)
             float takeoff = 0.f;
             float clearance = 0.f;
             std::size_t landed = 0;
-            for (int tick = 0; tick < 120 * 45 && m.x < 548; ++tick)
+            for (int tick = 0; tick < 120 * 90 && m.x < 548; ++tick)
             {
                 run.Advance(Tick, {}, field);
                 Require(std::isfinite(m.speed) && std::abs(m.y - y) < 2.f, "lost East line");
@@ -259,23 +294,54 @@ void CheckEastPillows(SnowField& field)
                 }
                 // Count a drop only after reloading beyond its lee edge.
                 // Ignore incidental unloading on the windward lead-in.
-                if (airTicks >= 18 && clearance >= .5f)
+                if (airTicks >= 30 && clearance >= 1.5f)
                 {
                     Require(y == 360.f && landed < EastPillows.size(), "unexpected bypass or extra air");
                     const auto& cap = EastPillows[landed];
-                    if (m.x > cap.x + cap.radius)
-                    {
-                        Require(std::abs(takeoff - cap.x) <= cap.radius && m.x <= 548.f,
-                                "skipped crown or late touchdown");
-                        std::printf("%s East %.0f: %.1f to %.1f, %.2f s, %.2f m clearance\n",
-                                    wet ? "Wet" : "Dry", cap.x, takeoff, m.x, airTicks * Tick, clearance);
-                        ++landed;
-                    }
+                    Require(takeoff < EastPillowFoot(cap, y) && m.x >= EastPillowFoot(cap, y) &&
+                            m.x <= 548.f, "skipped riser or late touchdown");
+                    std::printf("%s East %.0f: %.1f to %.1f, %.2f s, %.2f m clearance\n",
+                                wet ? "Wet" : "Dry", cap.x, takeoff, m.x, airTicks * Tick, clearance);
+                    ++landed;
                 }
                 airTicks = 0;
             }
-            Require(m.x >= 548.f && m.speed > 8.f, "East exit stalled");
+            Require(m.x >= 548.f && m.speed > 5.f, "East exit stalled");
             Require(y != 360.f || landed == EastPillows.size(), "incomplete East chain");
+        }
+
+        // Isolate every lip from the momentum and rebound of earlier falls.
+        for (const auto& cap : EastPillows)
+        {
+            field.Reset(wet);
+            SnowRun run;
+            const float rim = EastPillowRim(cap, 360);
+            const float foot = EastPillowFoot(cap, 360);
+            run.Begin(field, rim - 1.4f, 360);
+            run.motion.speed = 1.f;
+            run.ToggleMovement(field);
+            const auto& m = run.motion;
+            int air = 0;
+            for (int tick = 0; tick < 120 * 6; ++tick)
+            {
+                run.Advance(Tick, {}, field);
+                if (m.skis[0].load + m.skis[1].load == 0.f)
+                {
+                    ++air;
+                }
+                else if (m.x >= foot)
+                {
+                    break;
+                }
+                else
+                {
+                    air = 0;
+                }
+            }
+            Require(air >= 48 && m.x > foot && m.x < foot + 5.f &&
+                    m.skis[0].load + m.skis[1].load > 0.f, "slow ski-off failed");
+            std::printf("%s 1 m/s step-off %.1f: %.2f s air, landed %.1f\n",
+                        wet ? "Wet" : "Dry", rim, air * Tick, m.x);
         }
     }
 }

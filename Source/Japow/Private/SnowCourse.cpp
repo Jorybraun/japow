@@ -112,8 +112,8 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
             SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.042f,0.026f,0.088f), Shadow);
             if (Field.Mountain() && Field.Mountain()->HasEastPillows() && JapowSim::OverlapsEastPillows(X, Y))
             {
-                // Deep occlusion in the gaps under the snow overhangs.
-                const float Pocket = FMath::SmoothStep(0.04f, 0.34f, -JapowSim::EastPillowRelief(X, Y));
+                // Keep the scooped landing bright below the dark stair face.
+                const float Pocket = FMath::SmoothStep(0.54f, 1.2f, Fall);
                 SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.014f,0.006f,0.015f), Pocket);
             }
             // Transverse wind fluting and shallow surface grain. Heights
