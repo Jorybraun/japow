@@ -66,6 +66,7 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 {
     Run.Advance(PhysicsStep, Input, Course->Snow());
     const auto& Motion = Run.motion;
+    Course->AdvanceSpray(Motion, PhysicsStep);
     if (Run.enteredTrack)
     {
         UE_LOG(LogTemp, Display, TEXT("JAPOW existing track ahead at %.2f m"), Motion.x);
@@ -105,6 +106,7 @@ void ASnowSkier::UpdatePose(float DeltaSeconds)
     const FVector Target = Course->WorldPoint(Pivot + Aim * 1.5 + FVector(0, 0, 0.94));
     Camera->SetWorldLocationAndRotation(Eye, (Target - Eye).Rotation());
     Camera->SetFieldOfView(68.f + FMath::Min(Motion.speed * 0.45f, 10.f));
+    Course->DrawSpray(Camera->GetRightVector(), Camera->GetUpVector());
 }
 
 JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
@@ -117,13 +119,15 @@ JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
     };
     const float Steer = Axis(EKeys::Gamepad_LeftX, EKeys::A, EKeys::D);
     const float Aft = -Axis(EKeys::Gamepad_LeftY, EKeys::S, EKeys::W);
-    const float Trigger = Player.GetInputAnalogKeyState(Steer < 0 ? EKeys::Gamepad_LeftTriggerAxis :
-                                                                  EKeys::Gamepad_RightTriggerAxis);
+    const float Left = Player.GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+    const float Right = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
+    const float Trigger = Steer < 0 ? Left : Right;
+    const float Flex = Player.IsInputKeyDown(EKeys::LeftControl) ? 1.f : FMath::Min(Left, Right);
     const float Sweep = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
     const float Brake = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
     const float Drift = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
     return {Steer, Aft, Player.IsInputKeyDown(EKeys::LeftShift) ? 1.f : Trigger,
-            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f), Drift};
+            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f), Drift, Flex};
 }
 
 float& ASnowSkier::Parameter(int Index)
@@ -157,6 +161,7 @@ void ASnowSkier::ReturnToTop()
         Values[I] = Parameter(I);
     }
     Run.Begin(Course->Snow());
+    Course->ClearSpray();
     for (int I = 0; I < SettingCount; ++I)
     {
         Parameter(I) = Values[I];
@@ -278,11 +283,11 @@ void ASnowSkier::WriteState() const
         TEXT("{\"mode\":\"ski\",\"trick\":null,\"trickId\":null,\"x\":%.3f,\"y\":%.3f,")
         TEXT("\"speed\":%.3f,\"heading\":%.3f,\"depth\":%.3f,\"pitch\":%.3f,")
         TEXT("\"leftSink\":%.3f,\"rightSink\":%.3f,\"density\":%.2f,\"water\":%.3f,")
-        TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d,")
+        TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d,\"flexion\":%.4f,")
         TEXT("\"left\":%s,\"right\":%s,\"hipHeight\":%.4f,\"poleSide\":%d,\"poleForce\":%.2f,\"plants\":%d}"),
         Motion.x, Motion.y, Motion.speed, Motion.heading, Snow.depth, Motion.pitch,
         Motion.leftSink, Motion.rightSink, Snow.density, Snow.water,
-        bMoving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Run.crossings,
+        bMoving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Run.crossings, Motion.flexion,
         *SkiState(Motion.skis[0]), *SkiState(Motion.skis[1]), Motion.hipHeight,
         Motion.pole.side, Motion.pole.support, Run.plants);
     FFileHelper::SaveStringToFile(State, *(FPaths::ProjectSavedDir() / TEXT("SkiState.json")),

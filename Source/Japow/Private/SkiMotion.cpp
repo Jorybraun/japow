@@ -36,6 +36,7 @@ void Athlete(SkiMotion& m, const SkiInput& input, float dt)
     m.brakeEffort = Approach(m.brakeEffort, std::clamp(input.brake, 0.f, 1.f), 20.f, dt);
     m.sweepEffort = Approach(m.sweepEffort, std::clamp(input.sweep, -1.f, 1.f), 18.f, dt);
     m.edgeEffort = Approach(m.edgeEffort, edge * std::abs(steer), 24.f, dt);
+    m.flexion = Approach(m.flexion, std::clamp(input.flex, 0.f, 1.f), 16.f, dt);
 
     // Retraction responds to falling effort, including a one-thumb change of edge.
     const float effortDrop = oldEffort - std::abs(m.lean) - 0.45f * m.edgeEffort;
@@ -105,7 +106,10 @@ float LegSupport(SkiMotion& m, SkiBlade& ski, float side, float dt)
     const float relativeSpeed = m.hipSpeed - ski.verticalSpeed;
     const float transfer = std::clamp(0.76f * m.lean + 0.16f * m.bank, -0.65f, 0.65f);
     const float retract = 0.14f * m.release * Scale(m.turnRebound);
-    const float reach = 0.76f - retract - 0.08f * m.brakeEffort - 0.05f * std::abs(m.sweepEffort);
+    // Flexion shortens both legs. Standing up pushes through the same springs
+    // and boot reactions, so only external contact can lift the whole skier.
+    const float reach = (std::max)(0.40f, 0.76f - retract - 0.08f * m.brakeEffort
+                                    - 0.05f * std::abs(m.sweepEffort) - 0.31f * m.flexion);
     const float active = BodyMass * NormalGravity * 0.5f * (1.f - side * transfer);
     const float spring = 2200.f * (reach - extension);
     const float resistance = 145.f * relativeSpeed;
@@ -141,7 +145,10 @@ void SupportSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& p, float dt
     // The ankle shifts the line of action. The snow moment resists pitch.
     const float dive = std::clamp(Scale(m.tipDiveThreshold) - m.speed / 4.f, 0.f, 1.f);
     const float ankle = ski.legForce * (0.12f * m.trim - 0.045f * dive);
-    const float pitchMoment = force.moment + ankle + 170.f * (grade - ski.pitch) - 12.f * ski.pitchRate;
+    // With no support the boots relax toward neutral instead of tracking
+    // the slope beneath an airborne ski.
+    const float targetPitch = force.normal > 0.f ? grade : 0.f;
+    const float pitchMoment = force.moment + ankle + 170.f * (targetPitch - ski.pitch) - 12.f * ski.pitchRate;
     ski.pitchRate = std::clamp(ski.pitchRate + dt * pitchMoment / 0.85f, -3.f, 3.f);
     ski.pitch = std::clamp(ski.pitch + dt * ski.pitchRate, -0.48f, 0.48f);
     ski.verticalSpeed += dt * ((force.normal - ski.legForce) / SkiMass - NormalGravity);

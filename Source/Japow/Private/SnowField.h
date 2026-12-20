@@ -16,7 +16,8 @@ struct SnowSample
 class SnowField
 {
 public:
-    SnowField();
+    explicit SnowField(bool pillows = false);
+    bool HasPillows() const { return pillowLine; }
 
     // Rebuild fresh cover. Scaling moves the bed, keeping the same surface.
     void Reset(bool wet, float depthScale = 1.f);
@@ -52,6 +53,7 @@ private:
     Column& Edit(int ix, int iy);
 
     bool wetLayer = false;
+    bool pillowLine = false;
     std::vector<Column> terrain;
     std::vector<std::vector<Column>> tiles;
 };

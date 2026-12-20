@@ -79,6 +79,70 @@ void CheckLinkedTurns(bool wet, float direction)
     Require(maxLoad - minLoad > 100.f, "Combined support stayed fixed");
 }
 
+void CheckPillowLine()
+{
+    SnowField snow(true);
+    SnowRun approach;
+    approach.Begin(snow);
+    SkiInput tuck;
+    tuck.flex = tuck.edge = 1.f;
+    for (int tick = 0; tick < 460; ++tick)
+    {
+        approach.Advance(Tick, tick >= 355 ? tuck : SkiInput{}, snow);
+    }
+    for (bool extend : {false, true})
+    {
+        auto run = approach;
+        auto field = snow;
+        bool airborne = false;
+        float landing = 0.f;
+        bool touchedMiddle = false;
+        for (int tick = 460; tick < 900; ++tick)
+        {
+            SkiInput input;
+            if (!extend && tick < 540)
+            {
+                input = tuck;
+            }
+            if (tick >= 650)
+            {
+                input.steer = 0.85f * std::sin((tick - 650) * 2.f * std::numbers::pi_v<float> / 300.f);
+            }
+            run.Advance(Tick, input, field);
+            const auto& m = run.motion;
+            const float support = m.skis[0].load + m.skis[1].load;
+            Require(m.speed > 4.f && std::isfinite(support), "Lost momentum across the pillows");
+            if (m.x > 31.f && support == 0.f)
+            {
+                airborne = true;
+            }
+            if (airborne && support > 0.f && landing == 0.f)
+            {
+                landing = m.x;
+            }
+            if (m.x > 35.f && m.x < 37.f && support > 0.f)
+            {
+                touchedMiddle = true;
+            }
+        }
+        Require(touchedMiddle != extend, "Both routes used the same pillow");
+        Require(extend ? landing > 39.f && landing < 43.f : landing > 33.f && landing < 36.f,
+                "First contact missed the expected cap");
+        Require(run.motion.y > 2.f && run.motion.heading < 0.f, "Failed to link the next turn");
+        bool tracked = false;
+        for (int ix = 680; ix <= 760; ++ix)
+        {
+            for (int iy = -20; iy <= 20; ++iy)
+            {
+                tracked |= field.Sample(ix * 0.05f, iy * 0.05f).compaction > 0.f;
+            }
+        }
+        Require(tracked != extend, "Middle cap track disagrees with contact");
+        std::printf("Extend %d landing %.2f m, exit %.2f m/s, y %.2f m\n",
+                    extend, landing, run.motion.speed, run.motion.y);
+    }
+}
+
 void CheckRelease(bool wet)
 {
     SnowField field;
@@ -167,6 +231,7 @@ void CheckWallAndIdle(float side)
 
 int main()
 {
+    CheckPillowLine();
     for (float direction : {-1.f, 1.f})
     {
         CheckRepeatedCarves(direction, false);
