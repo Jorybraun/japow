@@ -151,7 +151,7 @@ SkiRigPose SkiRigTiming::solve(const SkiMotion& m, double leftHeight, double rig
     const Axes feet(0., stance, 0.);
     const Axes pelvis(0., 0.72 * stance + 0.28 * chestYaw, 0.);
     const double setback = 0.15 + 0.11 * m.trim
-                          + 0.15 * compression * (1. - std::abs(m.trim))
+                          + 0.08 * compression
                           - 0.05 * std::abs(crossover) * (1. - compression);
     const double shift = 0.29 * crossover + 0.035 * pressure + 0.19 * m.edgeCatch;
     pose.hip = Up * (m.hipHeight - mid - 0.048 * absorption)

@@ -142,6 +142,12 @@ void CheckLanding()
 
 int main()
 {
+    SkiMotion tucked;
+    tucked.hipHeight = 0.45f;
+    const auto centred = SkiRigTiming{}.solve(tucked, 0., 0., Tick);
+    tucked.trim = 1.f;
+    const auto aft = SkiRigTiming{}.solve(tucked, 0., 0., Tick);
+    Require(aft.hip.x < centred.hip.x - 0.10, "Aft trim moved tucked hips toward the tips");
     const auto left = CheckTurn(-1);
     const auto right = CheckTurn(1);
     Require(Near(left.hip.y, -right.hip.y) && Near(left.sides[1].hand.x, right.sides[0].hand.x)
