@@ -132,7 +132,10 @@ SkiRigPose SkiRigTiming::solve(const SkiMotion& m, double leftHeight, double rig
         current += (target - current) * (1. - std::exp(-rate * dt));
     };
     const double transfer = (m.skis[0].load - m.skis[1].load) / (std::max)(load, 350.);
-    const double turn = std::clamp(m.lean / 0.68, -1., 1.);
+    // The rendered body follows resolved lateral snow force. Steering can
+    // point the boots across the fall line, but cannot lean the torso into
+    // a turn that the snow has not actually produced.
+    const double turn = std::clamp(m.bank / 0.48, -1., 1.);
     follow(pressure, transfer, 22.);
     follow(crossover, turn, 15.);
     follow(counter, crossover, 9.);
