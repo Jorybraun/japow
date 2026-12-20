@@ -25,10 +25,22 @@ struct FGrove
 
     void Sky()
     {
-        Quad({340,-720,-35}, {340,720,-35}, {340,720,60}, {340,-720,60},
-             FColor(245,121,108), FColor(250,195,158));
-        Quad({340,-720,60}, {340,720,60}, {340,720,300}, {340,-720,300},
-             FColor(250,195,158), FColor(47,32,61));
+        // Cover cross-slope views on hard traverses, including the offset lens and wide FOV.
+        constexpr double HalfArc = 160. * UE_DOUBLE_PI / 180.;
+        constexpr int SkyStepsPerSide = 16;
+        constexpr int RidgeStepsPerSide = 500;
+        auto Horizon = [](double Radius, double Angle)
+        {
+            return FVector(Radius * FMath::Cos(Angle), Radius * FMath::Sin(Angle), 0.);
+        };
+        for (int I = -SkyStepsPerSide; I < SkyStepsPerSide; ++I)
+        {
+            const FVector A = Horizon(340., I * HalfArc / SkyStepsPerSide);
+            const FVector B = Horizon(340., (I + 1) * HalfArc / SkyStepsPerSide);
+            const FVector Low(0., 0., -35.), Glow(0., 0., 60.), High(0., 0., 300.);
+            Quad(A + Low, B + Low, B + Glow, A + Glow, FColor(245,121,108), FColor(250,195,158));
+            Quad(A + Glow, B + Glow, B + High, A + High, FColor(250,195,158), FColor(47,32,61));
+        }
         // The lower limb disappears behind the far ridgeline.
         for (int I = -48; I < 48; ++I)
         {
@@ -43,17 +55,23 @@ struct FGrove
         const FColor Ridge[] = {FColor(111,54,73), FColor(53,33,58), FColor(19,18,33)};
         for (int Layer = 0; Layer < 3; ++Layer)
         {
-            const float X = 270.f - Layer * 58.f;
-            auto Crest = [Layer](float Y)
+            const double Radius = 270. - Layer * 58.;
+            auto Crest = [Layer](double Distance)
             {
-                const float U = Y * 0.016f + Layer * 23.f;
+                const float U = static_cast<float>(Distance) * 0.016f + Layer * 23.f;
                 return 33.f - Layer * 11.f + 22.f * FMath::PerlinNoise1D(U)
                     + 6.f * FMath::PerlinNoise1D(U * 5.f) + 2.f * FMath::PerlinNoise1D(U * 24.f);
             };
-            for (float Y = -500.f; Y < 500.f; Y += 1.f)
+            // Sample by arc length so each layer keeps its own scale of relief.
+            FVector A = Horizon(Radius, -HalfArc);
+            A.Z = Crest(-HalfArc * Radius);
+            for (int I = 1 - RidgeStepsPerSide; I <= RidgeStepsPerSide; ++I)
             {
-                Quad({X,Y,-10}, {X,Y+1,-10}, {X,Y+1,Crest(Y+1)}, {X,Y,Crest(Y)},
-                     FColor(214,145,148), Ridge[Layer]);
+                const double Angle = I * HalfArc / RidgeStepsPerSide;
+                FVector B = Horizon(Radius, Angle);
+                B.Z = Crest(Angle * Radius);
+                Quad({A.X, A.Y, -10}, {B.X, B.Y, -10}, B, A, FColor(214,145,148), Ridge[Layer]);
+                A = B;
             }
         }
     }
