@@ -186,6 +186,30 @@ void CheckPowderRhythm(SkiContact snow)
     }
 }
 
+void CheckTuckRelease(SkiContact snow)
+{
+    SkiMotion m;
+    m.speed = 10.3f;
+    m = Ride(m, 100, {}, snow);
+    auto tuck = Right;
+    tuck.SetTriggers(1.f, 1.f);
+    const auto loaded = Ride(m, 72, tuck, snow);
+    const auto standing = Ride(m, 72, {.steer = 1.f, .edge = 1.f}, snow);
+    Require(loaded.leftSink > m.leftSink + 0.1f && loaded.skis[0].compression > 0.8f
+            && standing.skis[0].compression == 0.f, "Tuck did not load the outside ski independently of edging");
+
+    // Unweight at the end of the turn. The shovel should pitch up before
+    // the body finishes extending, then the line should pick up speed.
+    const auto held = Ride(loaded, 72, tuck, snow);
+    const auto pop = Ride(loaded, 12, {}, snow);
+    const auto exit = Ride(pop, 60, {}, snow);
+    Require(pop.skis[0].pitch > 0.04f && pop.skis[0].tipClearance > loaded.skis[0].tipClearance + 0.03f
+            && pop.skis[0].compression < 0.5f, "Extension failed to lift the loaded shovel");
+    Require(exit.hipHeight > held.hipHeight + 0.3f && exit.leftSink < held.leftSink - 0.08f
+            && exit.speed > loaded.speed && exit.speed > held.speed + 0.5f,
+            "Release failed to rebound and accelerate out of the turn");
+}
+
 void CheckPowderSwoop(SkiContact snow)
 {
     SkiMotion slow, fast;
@@ -336,6 +360,7 @@ int main()
         CheckCommittedArc(snow, 1.f);
         CheckCommittedArc(snow, -1.f);
         CheckPowderRhythm(snow);
+        CheckTuckRelease(snow);
         CheckPowderSwoop(snow);
     }
     const auto slow = Ride({}, 120);
