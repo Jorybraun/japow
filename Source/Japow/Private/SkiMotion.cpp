@@ -135,7 +135,11 @@ void Patch(Reaction& force, const SkiContact& snow, float sink, float arm, float
     const float flow = speed * std::sin(incidence);
     const float dynamic = lift * (1.f - compact) * 3.f * density * flow * flow
                         * (std::min)(sink / 0.15f, 1.f) / (1.f + 8.f * water);
-    const float elastic = stiffness * sink / (std::max)(0.12f, snow.depth);
+    // Add progressive support as a deep impact crushes the pore space.
+    // The onset and late compression curve are tuning parameters.
+    const float strain = sink / (std::max)(0.12f, snow.depth);
+    const float crushing = (std::max)(0.f, strain - 0.42f);
+    const float elastic = stiffness * strain * (1.f + 22.f * crushing * crushing);
     const float viscous = (650.f + 530.f * damping + 5200.f * water) * closing;
     const float support = area * (std::max)(0.f, elastic + dynamic + viscous);
     force.normal += support;
@@ -170,7 +174,22 @@ float LegSupport(SkiMotion& m, SkiBlade& ski, float side, float dt)
     const float active = BodyMass * NormalGravity * 0.5f * (1.f - side * transfer);
     const float spring = 2200.f * (reach - extension);
     const float resistance = 145.f * relativeSpeed;
-    const float effort = std::clamp(active + spring - resistance, -85.f, 1200.f);
+    // Muscle force saturates. As the leg folds, passive compression
+    // transfers the remaining impact to the ski instead of letting the
+    // pelvis pass through the binding. Damp only relative closing motion.
+    const float folded = (std::max)(0.f, 0.38f - extension);
+    // Brace on a fast fall and keep taking load through deceleration.
+    // A normal short hop leaves the skier free to absorb it in a tuck.
+    if (m.hipSpeed < -4.1f)
+    {
+        ski.bracedLanding = true;
+    }
+    else if (m.hipSpeed >= 0.f && extension >= 0.38f)
+    {
+        ski.bracedLanding = false;
+    }
+    const float cushion = ski.bracedLanding ? folded * (16500.f + 6200.f * (std::max)(0.f, -relativeSpeed)) : 0.f;
+    const float effort = std::clamp(active + spring - resistance, -85.f, 1200.f) + cushion;
     m.legWork += effort * relativeSpeed * dt;
     ski.legForce = effort;
     return effort;

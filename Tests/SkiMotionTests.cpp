@@ -1,6 +1,7 @@
 // From the repo root: g++ -std=c++20 -O2 Tests/SkiMotionTests.cpp Source/Japow/Private/SkiMotion.cpp -o SkiMotionTests
 #include "../Source/Japow/Private/SkiMotion.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -261,6 +262,30 @@ void CheckPowderSwoop(SkiContact snow)
     }
 }
 
+void CheckDeepLanding(SkiContact snow)
+{
+    // Free fall onto the next tread with both feet level. The legs can
+    // fold under this impact, but the hips must stay above the bindings.
+    SkiMotion m;
+    m.speed = 6.f;
+    m.hipHeight += 4.5f;
+    for (auto& ski : m.skis)
+    {
+        ski.height += 4.5f;
+    }
+    float deepest = 0.f;
+    for (int tick = 0; tick < 240; ++tick)
+    {
+        m.Step(Tick, {}, snow, snow);
+        for (const auto& ski : m.skis)
+        {
+            Require(m.hipHeight - ski.height > 0.2f, "Hip passed through the binding on a deep landing");
+            deepest = (std::max)(deepest, ski.sink);
+        }
+    }
+    Require(deepest > 0.3f && deepest < snow.depth, "Landing missed the powder or struck the bed");
+}
+
 void CheckSweepContact(SkiContact snow)
 {
     SkiMotion entry;
@@ -352,6 +377,7 @@ int main()
     CheckTriggers();
     for (const auto& snow : {Dry, Wet})
     {
+        CheckDeepLanding(snow);
         CheckSweepContact(snow);
         CheckSkidAndCatch(snow);
         CheckShovels(snow);

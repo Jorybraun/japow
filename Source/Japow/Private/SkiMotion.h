@@ -59,6 +59,7 @@ struct SkiBlade
     float tailSink = 0.f;
     float compression = 0.f; // preload from weighted tails or a flexed, loaded edge
     float legForce = 0.f;
+    bool bracedLanding = false;
 };
 
 struct PolePlant
