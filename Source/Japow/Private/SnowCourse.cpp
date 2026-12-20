@@ -105,19 +105,20 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
         if (Field.HasPillows() || Field.Mountain())
         {
             const float Across = Field.Undisturbed(X, Y - 0.5f).surface - Field.Undisturbed(X, Y + 0.5f).surface;
-            const float Shadow = FMath::SmoothStep(-0.03f, 0.34f, Fall - Across * 0.65f);
-            const float Crest = Field.Mountain() ? FMath::SmoothStep(-0.18f, 0.16f, -Fall)
-                                                  : FMath::SmoothStep(0.18f, 0.9f, Snow.surface);
-            const float Hollow = FMath::SmoothStep(0.f, 0.45f, FMath::Abs(Across) + FMath::Abs(Fall));
-            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.32f,0.40f,0.58f),
-                FLinearColor(0.79f,0.71f,0.65f), Crest);
-            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.16f,0.14f,0.27f), Hollow * (1.f - Crest));
-            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.042f,0.026f,0.088f), Shadow);
-            // Transverse wind fluting and shallow surface grain. Heights
-            // and pressure remain determined by the snow contact field.
-            const float Drift = FMath::PerlinNoise2D(FVector2D(X * 1.7, Y * 0.64));
-            SnowLight *= 0.93f + Drift * 0.15f;
-            return FMath::Lerp(SnowLight, FLinearColor(0.035f,0.021f,0.067f),
+            // Light the approaching ramp, then cut to crimson on steep lee
+            // faces. A common slope baseline keeps the bands fixed across LODs.
+            const float Lee = Fall - Across * 0.65f;
+            const float Light = FMath::SmoothStep(-0.11f, 0.04f, -Lee);
+            const float Shadow = FMath::SmoothStep(0.12f, 0.25f, Lee);
+            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.34f, 0.35f, 0.42f),
+                FLinearColor(0.87f, 0.84f, 0.80f), Light);
+            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.115f, 0.025f, 0.042f), Shadow);
+            // Even the 2 m grid resolves these wind streaks. Wet cover has
+            // a more uniform finish, leaving bright dry spray in relief.
+            const float Drift = FMath::PerlinNoise2D(FVector2D(X * 0.21, Y * 0.08));
+            const float Wet = FMath::Clamp(Snow.water / 0.04f, 0.f, 1.f);
+            SnowLight *= FMath::Lerp(0.94f + Drift * 0.16f, 0.81f + Drift * 0.04f, Wet);
+            return FMath::Lerp(SnowLight, FLinearColor(0.028f, 0.013f, 0.024f),
                 FMath::SmoothStep(0.f, 0.085f, Snow.compaction)).ToFColor(false);
         }
         const float Shade = FMath::SmoothStep(0.f, 0.20f, Fall);

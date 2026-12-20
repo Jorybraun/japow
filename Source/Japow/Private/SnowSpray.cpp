@@ -21,7 +21,13 @@ void ASnowCourse::BuildSpray()
             const float U = (X + 0.5f) * 2.f / Size - 1.f;
             const float V = (Y + 0.5f) * 2.f / Size - 1.f;
             const float Alpha = FMath::Square(FMath::Max(0.f, 1.f - U * U - V * V));
-            Pixels.Append({255, 248, 239, static_cast<uint8>(95 * Alpha)});
+            // White tops against shaded banks, a cool underside against
+            // bright snow. V increases down each camera-facing quad (BGRA).
+            const float Shade = FMath::SmoothStep(0.f, 0.55f, V);
+            Pixels.Append({static_cast<uint8>(255 - 86 * Shade),
+                           static_cast<uint8>(253 - 123 * Shade),
+                           static_cast<uint8>(252 - 116 * Shade),
+                           static_cast<uint8>(125 * Alpha)});
         }
     }
     UTexture2D* Cloud = UTexture2D::CreateTransient(Size, Size, PF_B8G8R8A8, NAME_None, Pixels);
@@ -146,8 +152,11 @@ void ASnowCourse::DrawSpray(const FVector& CameraRight, const FVector& CameraUp,
         const FVector Center = Puff.Point * 100.;
         // Fade flecks that would otherwise expand into a screen-sized
         // curtain as the chase camera flies through the wake.
-        const float NearFade = FMath::SmoothStep(230., 480., FVector::Distance(Eye, Center));
-        const float Radius = 100.f * Puff.Radius * NearFade * (1.f + Life) * (1.f - Life * Life);
+        const float Distance = static_cast<float>(FVector::Distance(Eye, Center));
+        const float NearFade = FMath::SmoothStep(230.f, 480.f, Distance);
+        // Recover some of the fan's projected width on the longer boom.
+        const float Scale = 1.f + 0.28f * FMath::SmoothStep(600.f, 1050.f, Distance);
+        const float Radius = 100.f * Puff.Radius * Scale * NearFade * (1.f + Life) * (1.f - Life * Life);
         if (Radius < 1.f)
         {
             continue;
