@@ -196,19 +196,27 @@ SkiRigPose SkiRigTiming::solve(const SkiMotion& m, double leftHeight, double rig
         auto& side = pose.sides[i];
         const double sign = i == 0 ? -1. : 1.;
         side.socket = pose.hip + side.socket;
-        side.knee = Joint(side.ankle, side.socket, kneeGuide[i], LegLink);
         side.shoulder = pose.shoulders + spine.right * (sign * 0.22) - spine.up * 0.05;
         Swing(side, m, i, chest, mid, upperFlex);
         if (grabs && grabs[i] > 0.f && !m.pole.planted)
         {
-            const RigPoint target = side.ankle + feet.right * (sign * 0.09) - Up * 0.09;
+            const auto& ski = m.skis[i];
+            const Axes boot(ski.pitch, ski.yaw, ski.edge);
+            const RigPoint target = side.ankle + boot.right * (sign * 0.065) - boot.up * 0.11;
             const RigPoint reach = target - side.shoulder;
             const RigPoint grip = side.shoulder + Direction(reach) * (std::min)(reach.length(), 2. * ArmLink - 0.01);
+            // Draw the free boot toward the bent arm. At full squeeze the
+            // glove meets the outside edge without stretching either link.
+            if (ski.load == 0.f)
+            {
+                side.ankle = side.ankle + (grip - target) * grabs[i];
+            }
             const RigPoint move = (grip - side.hand) * grabs[i];
             side.hand = side.hand + move;
             side.tip = side.tip + move;
             side.elbow = Joint(side.shoulder, side.hand, chest.right * sign - chest.forward, ArmLink);
         }
+        side.knee = Joint(side.ankle, side.socket, kneeGuide[i], LegLink);
     }
     return pose;
 }

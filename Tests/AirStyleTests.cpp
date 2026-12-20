@@ -1,5 +1,6 @@
-// Compile as C++20 with SkiMotion.cpp, SnowField.cpp and SnowRun.cpp.
+// Compile as C++20 with SkiMotion.cpp, SnowField.cpp, SnowRun.cpp and SkiRigPose.cpp.
 #include "../Source/Japow/Private/AirStyle.h"
+#include "../Source/Japow/Private/SkiRigPose.h"
 #include "../Source/Japow/Private/SnowRun.h"
 
 #include <algorithm>
@@ -89,6 +90,13 @@ void CheckCrownAir(bool clear, int hand)
             apex = true;
             Require(yaw > 1.f && style.grab[hand] > 0.95f, "Released too early at apex");
             Require(cancelled.Retract() < 0.02f, "Cancel failed while controls were held");
+            auto tucked = m;
+            tucked.hipHeight -= 0.25f * style.Retract();
+            const auto pose = SkiRigTiming{}.solve(tucked, m.skis[0].height, m.skis[1].height, Tick, style.grab);
+            const auto& side = pose.sides[hand];
+            Require((side.hand - side.ankle).length() < 0.16, "Glove missed the binding at apex");
+            Require(std::abs((side.hand - side.elbow).length() - 0.33) < 0.001 &&
+                    std::abs((side.ankle - side.knee).length() - 0.425) < 0.001, "Stretched grab links");
         }
         if (before.airborne && loaded)
         {
@@ -120,5 +128,6 @@ void CheckCrownAir(bool clear, int hand)
 int main()
 {
     CheckCrownAir(true, 0);
+    CheckCrownAir(true, 1);
     CheckCrownAir(false, 1);
 }
