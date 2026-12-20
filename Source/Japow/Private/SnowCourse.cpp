@@ -18,6 +18,13 @@ FIntPoint MountainCell(double X, double Y)
     return FIntPoint(FMath::FloorToInt(X / MountainTile), FMath::FloorToInt(Y / MountainTile));
 }
 
+int32 MountainIndex(FIntPoint Cell)
+{
+    // Include the overscan cells beyond the ridgeline and both lateral limits.
+    constexpr int32 Stride = 2 * JapowSim::HokkaidoMountain::HalfWidth / MountainTile + 64;
+    return Cell.X * Stride + Cell.Y;
+}
+
 JapowSim::HokkaidoMountain LoadMountain()
 {
     JapowSim::HokkaidoMountain World;
@@ -272,7 +279,9 @@ void ASnowCourse::MarkTrack(const FVector2D& Position)
         {
             if (IsMountain())
             {
-                ChangedCells.Add(MountainCell(X, Y));
+                const FIntPoint Cell = MountainCell(X, Y);
+                Detailed.Add(MountainIndex(Cell));
+                ChangedCells.Add(Cell);
                 continue;
             }
             const int32 Row = FMath::Clamp(FMath::FloorToInt(X / TileSize), 0, Rows - 1);
@@ -322,7 +331,11 @@ void ASnowCourse::StreamMountain(const FVector2D& Position)
             {
                 const FIntPoint Cell = Next + FIntPoint(I, J);
                 const int32 Ring = FMath::Max(FMath::Abs(I), FMath::Abs(J));
-                const int32 Steps = Ring <= 1 ? 80 : Ring <= 4 ? 16 : Ring <= 8 ? 8 : 4;
+                // An 11 cm groove at y=0.25 falls between all samples at
+                // 50 cm spacing. Preserve the near grid on every edited cell,
+                // including when it streams back into the outermost ring.
+                const bool bDetailed = Ring <= 1 || Detailed.Contains(MountainIndex(Cell));
+                const int32 Steps = bDetailed ? 80 : Ring <= 4 ? 16 : Ring <= 8 ? 8 : 4;
                 if (!MountainTiles.Contains(Cell))
                 {
                     MountainTiles.Add(Cell, Free.IsEmpty() ? Tiles.Add(MakeMesh()) : Free.Pop());
