@@ -371,6 +371,31 @@ void CheckBankRecovery(bool wet)
     Require(run.motion.x > start + 2.f, "Neutral release left skier stuck on bank");
 }
 
+void CheckBankExit(float side)
+{
+    SnowField field(true);
+    SnowRun run;
+    run.Begin(field);
+    auto& m = run.motion;
+    m.x = 65.f;
+    m.y = 14.f * side;
+    m.hipHeight += field.Sample(m.x, m.y).surface - m.skis[0].height;
+    for (auto& ski : m.skis)
+    {
+        ski.height = field.Sample(m.x, m.y + ski.offsetY).surface;
+    }
+    for (int tick = 0; tick < 240; ++tick)
+    {
+        run.Advance(Tick, {.brake = 1.f}, field);
+    }
+    const float start = m.x;
+    for (int tick = 0; tick < 600; ++tick)
+    {
+        run.Advance(Tick, {.steer = -side * 0.5f}, field);
+    }
+    Require(m.x > start + 2.f && side * m.y < 13.9f, "Brake release stranded skier against bank");
+}
+
 void CheckBrakeAtWall()
 {
     SnowField field;
@@ -436,6 +461,7 @@ int main()
         CheckRepeatedCarves(direction, false);
         CheckRepeatedCarves(direction, true);
         CheckWallAndIdle(direction);
+        CheckBankExit(direction);
         CheckBankFinish(0.7f * direction, 700, 310);
         CheckBankFinish(0.7f * direction, 700, 240);
         CheckBankFinish(0.7f * direction, 700, 260);
