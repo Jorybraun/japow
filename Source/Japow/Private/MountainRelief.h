@@ -78,9 +78,12 @@ inline float MountainRelief(float x, float y)
     const float dx = rowX - 105.f * row;
     const float dy = std::remainder(y - 8.f * std::sin(row * 2.4f), 39.f);
     const float shoulder = bump(dy / 15.f);
-    height += shoulder * (0.57f * ramp((dx + 14.f) / 13.f) * ramp((3.5f - dx) / 4.f)
+    // The broad outer faces carry more speed. Spread the lee transition
+    // across a longer landing to reduce normal acceleration at the trough.
+    const float apron = ramp((std::abs(y) - 210.f) / 120.f);
+    height += shoulder * (0.57f * ramp((dx + 14.f) / 13.f) * ramp((3.5f + 3.f * apron - dx) / (4.f + 3.f * apron))
                         + 0.18f * bump((dx - 12.f) / 6.f) + 0.17f * bump((dx - 21.f) / 5.f));
-    height += 0.095f * std::sin(x * 0.57f + std::sin(y * 0.53f)) * std::cos(y * 0.54f);
+    height += (0.095f - 0.055f * apron) * std::sin(x * 0.57f + std::sin(y * 0.53f)) * std::cos(y * 0.54f);
 
     // Sheltered hollows beyond the main line.
     height -= 0.36f * bump((x - 1280.f) / 3.f) * bump((y + 32.f) / 2.5f);
@@ -88,6 +91,6 @@ inline float MountainRelief(float x, float y)
 
     const float fade = ramp((x - 12.f) / 32.f) * ramp((2000.f - x) / 48.f)
                      * ramp((1000.f - std::abs(y)) / 32.f);
-    return height * fade;
+    return height * fade * (1.f - 0.32f * apron);
 }
 }

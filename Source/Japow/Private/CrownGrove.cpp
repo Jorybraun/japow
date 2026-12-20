@@ -64,6 +64,56 @@ struct FGrove
         Quad(A - W * Base, A + W * Base, B + W * Tip, B - W * Tip, Bark, Bark);
     }
 
+    // Find exposed cross-slope cuts in the Blender grid. The snow lip
+    // projects beyond the edge while the upper face remains rideable.
+    void Cornice(const JapowSim::SnowField& Field, int X, int Y)
+    {
+        const double Z = Field.Undisturbed(X, Y).surface;
+        for (int Sign : {-1, 1})
+        {
+            if (Z - Field.Undisturbed(X, Y + Sign * 8).surface < 4.)
+            {
+                continue;
+            }
+            const FColor Basalt(27, 17, 32), Shade(111, 96, 134), Snow(247, 229, 214);
+            auto Edge = [&](double Along, double Across)
+            {
+                const double Side = Y + Sign * Across;
+                return FVector(Along, Side, Field.Undisturbed(Along, Side).surface + 0.05);
+            };
+            for (int I = 0; I < 8; ++I)
+            {
+                const double A = X + I + (Sign < 0 ? 1 : 0);
+                const double B = A + Sign;
+                const FVector Lip(0., Sign * 0.65, -0.07);
+                const FVector CrestA = Edge(A, 0.), CrestB = Edge(B, 0.);
+                Quad(Edge(A, 6.), Edge(B, 6.), Edge(B, 0.45), Edge(A, 0.45), Basalt, FColor(63, 43, 67));
+                Quad(Edge(A, 0.45), Edge(B, 0.45), CrestB + Lip, CrestA + Lip, Basalt, Shade);
+                Quad(CrestA + Lip, CrestB + Lip, CrestB, CrestA, Shade, Snow);
+            }
+        }
+    }
+
+    void Spruce(FVector Root, double Height)
+    {
+        const FVector Up(-0.407, 0., 0.914);
+        const FColor Ink(18, 12, 27), Fir(34, 32, 49), Snow(231, 215, 214);
+        Limb(Root, Root + Up * Height, Height * 0.016, 0.02, Ink);
+        for (int Tier = 0; Tier < 7; ++Tier)
+        {
+            const double Rise = 0.22 + 0.12 * Tier;
+            const FVector Apex = Root + Up * (Height * Rise);
+            for (int Sign : {-1, 1})
+            {
+                const double Span = Height * (0.18 - Tier * 0.021) * Random.FRandRange(0.8f, 1.2f);
+                const FVector End = Apex + FVector(0., Sign * Span, 0.) - Up * (Span * 0.52);
+                Limb(Apex, End, Span * 0.34, Span * 0.09, Fir);
+                const FVector Cap = Up * (Span * 0.18) - FVector(0.05, 0., 0.);
+                Limb(Apex + Cap, End + Cap, Span * 0.22, Span * 0.13, Snow);
+            }
+        }
+    }
+
     void Birch(FVector Root, double Height)
     {
         const FColor Ink(11,8,17);
@@ -112,10 +162,13 @@ void ASnowCourse::BuildGrove()
         Glade->SetCastShadow(false);
         FGrove Village;
         BuildJapanVillage(Village);
-        auto* Street = MakeMesh();
         const float X = Field->Length() - 2.f;
-        Street->SetRelativeLocation(FVector(X - 142.f, 0., Field->Sample(X, 0.f).surface) * 100.);
-        Street->CreateMeshSection(0, Village.Points, Village.Faces, {}, {}, Village.Colors, {}, false);
+        for (float Y : {-1080.f, -176.f, -56.f, 0.f, 392.f})
+        {
+            auto* Street = MakeMesh();
+            Street->SetRelativeLocation(FVector(X - 142.f, Y, Field->Sample(X, Y).surface) * 100.);
+            Street->CreateMeshSection(0, Village.Points, Village.Faces, {}, {}, Village.Colors, {}, false);
+        }
         return;
     }
     BuildJapanVillage(Grove);
@@ -141,6 +194,11 @@ void ASnowCourse::UpdateGlade(const FVector2D& Position)
         for (int32 J = Origin.Y - 5; J <= Origin.Y + 5; ++J)
         {
             Trees.Random.Initialize(HashCombineFast(GetTypeHash(I), GetTypeHash(J)));
+            for (int X : {I * 16, I * 16 + 8})
+            {
+                Trees.Cornice(*Field, X, J * 16);
+                Trees.Cornice(*Field, X, J * 16 + 8);
+            }
             const auto Site = Field->Mountain()->At(I * 16.f, J * 16.f);
             const bool bRidge = Site.biome == JapowSim::HokkaidoBiome::VolcanicRidge;
             const int32 Count = bRidge ? Trees.Random.RandRange(0, 1) : Trees.Random.RandRange(1, 4);
@@ -154,7 +212,16 @@ void ASnowCourse::UpdateGlade(const FVector2D& Position)
                     continue;
                 }
                 const float Ground = Field->Undisturbed(X, Y).surface;
-                Trees.Birch(FVector(X, Y, Ground - 0.6f), Trees.Random.FRandRange(6.f, 15.f));
+                const FVector Root(X, Y, Ground - 0.6f);
+                const float Height = Trees.Random.FRandRange(6.f, 15.f);
+                if (Site.biome == JapowSim::HokkaidoBiome::EzoSpruce && K % 3 != 2)
+                {
+                    Trees.Spruce(Root, Height);
+                }
+                else
+                {
+                    Trees.Birch(Root, Height);
+                }
             }
         }
     }

@@ -24,6 +24,23 @@ PITCH = math.radians(24)
 SLOPE = math.sin(PITCH)
 NORMAL = math.cos(PITCH)
 
+# Outcrops beside the five entrances, in full-scale downhill/across metres.
+# The abrupt side is the cut. A longer ramp on its back lets skis traverse it.
+SPURS = ((80, -48), (344, -112), (416, 312), (1504, 16), (2960, -1032))
+
+
+def volcanic_spurs(along, across):
+    for center, crest in SPURS:
+        u = (along - center) / 42
+        if abs(u) >= 1:
+            continue
+        offset = (across - crest) * (-1 if crest in (-48, 312) else 1)
+        width = 8 if offset < 0 else 28
+        v = offset / width
+        if abs(v) < 1:
+            return 7.6 * (1 - u * u) ** 3 * (1 - v * v) ** 2
+    return 0
+
 
 def gaussian(x, y, cx, cy, sx, sy):
     return math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2))
@@ -74,7 +91,7 @@ def elevation(x, y):
 def position(x, y):
     # Design coordinates are half scale, with north uphill in the source scene.
     along = 2 * (1024 - y)
-    relief = 0.42 * elevation(x, y)
+    relief = 0.42 * elevation(x, y) + volcanic_spurs(along, 2 * x)
     return (2 * x, -along * NORMAL - relief * SLOPE, relief * NORMAL - along * SLOPE)
 
 
