@@ -94,6 +94,7 @@ struct SkiMotion
     float torsoYaw = 0.f;
     float torsoRate = 0.f;
     float edgeEffort = 0.f;
+    float carve = 0.f; // committed edge across the fall line
     float hipSetback = 0.f; // displacement behind the binding, m
     float wedge = 0.f; // deliberate braking stance
     float skid = 0.f; // measured tail shear, 0..1

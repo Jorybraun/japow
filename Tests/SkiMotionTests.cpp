@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
+#include <numbers>
 
 namespace
 {
@@ -124,6 +125,41 @@ void CheckHeldArcs(SkiContact snow, float direction)
     }
 }
 
+void CheckCommittedArc(SkiContact snow, float direction)
+{
+    SkiMotion m;
+    m.speed = 11.f;
+    m = Ride(m, 60, {}, snow);
+    const auto gentle = Ride(m, 162, {.steer = 0.5f * direction, .edge = 1.f}, snow);
+    Require(gentle.heading * direction > 0.f && gentle.heading * direction < 0.6f
+            && gentle.carve == 0.f, "Half-stick steering engaged a hard carve");
+
+    // Fixed input durations, with 100 ms flat between the two halves of the S.
+    constexpr SkiInput flat{.pressure = 1.f};
+    for (int arc = 0; arc < 2; ++arc)
+    {
+        auto input = flat;
+        input.steer = direction;
+        input.SetTriggers(direction < 0.f ? 1.f : 0.f, direction > 0.f ? 1.f : 0.f);
+        const int duration = arc == 0 ? 162 : 234;
+        for (int tick = 0; tick < duration; ++tick)
+        {
+            const float before = m.heading;
+            m = Ride(m, 1, input, snow);
+            Require(!m.hitBoundary && m.speed > 5.f && direction * (m.heading - before) > 0.f,
+                    "Committed edge stalled or needed countersteer");
+        }
+        const float degrees = m.heading * 180.f / std::numbers::pi_v<float>;
+        std::printf("Density %.0f held arc %+.1f degrees at %.1f m/s\n", snow.density, degrees, m.speed);
+        Require(std::abs(degrees * direction - 60.f) < 4.f && std::abs(m.slip) < 0.12f,
+                "Loaded arc missed 60 degrees or skidded");
+        m = Ride(m, 12, flat, snow);
+        Require(std::abs(m.skis[0].edge) < 0.05f && std::abs(m.skis[1].edge) < 0.05f,
+                "Committed edge failed to release");
+        direction = -direction;
+    }
+}
+
 void CheckPowderRhythm(SkiContact snow)
 {
     SkiMotion m;
@@ -147,6 +183,57 @@ void CheckPowderRhythm(SkiContact snow)
                 && m.skis[0].load + m.skis[1].load < hold.skis[0].load + hold.skis[1].load - 20.f,
                 "Tail release lost its progressive unloading and tip rise");
         Require(m.speed > 4.f && !m.hitBoundary, "Linked powder slashes stalled");
+    }
+}
+
+void CheckPowderSwoop(SkiContact snow)
+{
+    SkiMotion slow, fast;
+    slow.speed = 6.f;
+    fast.speed = 14.f;
+    auto noLift = fast;
+    noLift.planingLift = 0.f;
+    slow = Ride(slow, 180, {}, snow);
+    fast = Ride(fast, 180, {}, snow);
+    noLift = Ride(noLift, 180, {}, snow);
+    Require(fast.leftSink + 0.02f < slow.leftSink && fast.leftSink + 0.04f < noLift.leftSink,
+            "Speed-dependent planing failed to lift the skis");
+    std::printf("Density %.0f planing %.1f m/s %.1f cm, %.1f m/s %.1f cm\n",
+                snow.density, slow.speed, slow.leftSink * 100.f, fast.speed, fast.leftSink * 100.f);
+
+    // Hold tail pressure throughout. Compare 200 ms of release against
+    // continuing the same arc from exactly the same loaded state.
+    const SkiInput flat{.pressure = 1.f};
+    SkiMotion m;
+    m.speed = 11.f;
+    m = Ride(m, 180, flat, snow);
+    for (int turn = 0; turn < 6; ++turn)
+    {
+        const int outside = turn % 2;
+        auto arc = flat;
+        arc.steer = outside == 0 ? 1.f : -1.f;
+        arc.SetTriggers(arc.steer < 0.f ? 1.f : 0.f, arc.steer > 0.f ? 1.f : 0.f);
+        const float start = m.skis[outside].sink;
+        const auto loaded = Ride(m, 48, arc, snow);
+        const float depth = loaded.skis[outside].sink;
+        Require(depth > start + 0.03f && loaded.skis[outside].load > loaded.skis[1 - outside].load,
+                "Turn failed to sink the loaded outside ski");
+        const auto held = Ride(loaded, 24, arc, snow);
+        m = loaded;
+        for (int tick = 0; tick < 24; ++tick)
+        {
+            const float previous = m.skis[outside].sink;
+            m = Ride(m, 1, flat, snow);
+            Require(std::abs(m.skis[outside].sink - previous) < 0.015f && !m.hitBoundary,
+                    "Abrupt ski travel during release");
+        }
+        const float end = m.skis[outside].sink;
+        const float rise = depth - end;
+        std::printf("Turn %d outside depth %.1f -> %.1f cm, rise %.1f cm in 200 ms\n",
+                    turn + 1, depth * 100.f, end * 100.f, rise * 100.f);
+        Require(rise > (snow.water == 0.f ? 0.07f : 0.03f) && end < held.skis[outside].sink - 0.03f
+                && m.leftSink + m.rightSink < loaded.leftSink + loaded.rightSink,
+                "Release failed to lift the skis before the next turn");
     }
 }
 
@@ -216,7 +303,10 @@ int main()
         CheckShovels(snow);
         CheckHeldArcs(snow, 1.f);
         CheckHeldArcs(snow, -1.f);
+        CheckCommittedArc(snow, 1.f);
+        CheckCommittedArc(snow, -1.f);
         CheckPowderRhythm(snow);
+        CheckPowderSwoop(snow);
     }
     const auto slow = Ride({}, 120);
     const auto coast = Ride({}, 960);
