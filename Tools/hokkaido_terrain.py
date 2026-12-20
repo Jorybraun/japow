@@ -34,7 +34,7 @@ LINES = {
          (2180, -360), (2580, -301), (3100, -485), (3572, -516), (4052, -468)],
         [332, 412, 496, 588, 664, 736, 816, 904, 988, 1056, 1144, 1224]),
     "East Pillows": (
-        [(348, 360), (548, 360), (628, 340), (940, 394), (1216, 369), (1692, 480),
+        [(348, 360), (420, 360), (548, 360), (628, 340), (940, 394), (1216, 369), (1692, 480),
          (2200, 542), (2752, 490), (3180, 544), (3640, 447), (4052, 390)],
         [620, 708, 780, 844, 916, 1004, 1080, 1156]),
     "Birch Glade": (
@@ -237,13 +237,18 @@ def cut_saddle(z, points):
 
 
 def east_shelf(z):
-    # The runtime snow mushrooms in EastPillows.h sit on a continuous
-    # falling apron. A low drift separates it from the right bypass.
-    fade = smooth((X - 300) / 44) * smooth((604 - X) / 48)
-    across = smooth((Y - 318) / 30) * smooth((408 - Y) / 24)
-    shelf = 22 + (X - 348) * .025
-    bank = 1.2 * smooth((352 - Y) / 15) + .68 * smooth((Y - 368) / 4)
-    z += fade * across * (shelf + bank - z)
+    # The 24 degree slope frame accounts for part of the pitch. Another
+    # atan(.555) gives a 53 degree headwall beneath the runtime pillows.
+    fade = smooth((X - 224) / 116) * smooth((604 - X) / 56)
+    across = smooth((Y - 304) / 40) * smooth((416 - Y) / 40)
+    wall = 47 - .555 * (X - 348)
+    approach = 49.22 + .18 * (X - 344)
+    # Roll out of the wall over 20 m, then coast back into the lower bowl.
+    distance = np.clip(X - 420, 0, 20)
+    exit_floor = 7.04 - .555 * distance + .795 * distance ** 2 / 40
+    exit_floor += .22 * np.maximum(X - 440, 0)
+    shelf = np.where(X < 344, approach, np.where(X <= 420, wall, exit_floor))
+    z += fade * across * (shelf - z)
 
 
 def heights_cm():

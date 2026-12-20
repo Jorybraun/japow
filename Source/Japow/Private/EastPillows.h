@@ -14,49 +14,49 @@ struct EastPillow
 };
 
 inline constexpr std::array<EastPillow, 11> EastPillows{{
-    {357.f, 361.2f, 6.1f, 1.24f},
-    {373.f, 358.1f, 6.6f, 1.32f},
-    {390.f, 362.5f, 7.2f, 1.46f},
-    {406.f, 357.5f, 6.4f, 1.23f},
-    {424.f, 361.7f, 6.7f, 1.59f},
-    {441.f, 357.2f, 7.1f, 1.39f},
-    {458.f, 361.5f, 6.2f, 1.48f},
-    {474.f, 358.3f, 6.6f, 1.29f},
-    {492.f, 362.1f, 7.3f, 1.58f},
-    {509.f, 357.4f, 6.8f, 1.36f},
-    {526.f, 361.9f, 6.5f, 1.44f},
+    {349.1f, 360.2f, 3.7f, 1.03f},
+    {355.8f, 359.1f, 4.1f, 1.15f},
+    {362.2f, 361.5f, 3.9f, 1.12f},
+    {369.5f, 358.4f, 4.6f, 1.38f},
+    {375.7f, 360.7f, 3.8f, 1.01f},
+    {381.8f, 361.7f, 4.0f, 1.08f},
+    {389.3f, 358.5f, 4.7f, 1.43f},
+    {396.1f, 360.8f, 4.1f, 1.15f},
+    {402.0f, 358.9f, 3.6f, 0.95f},
+    {409.5f, 358.2f, 4.5f, 1.37f},
+    {416.3f, 361.4f, 4.3f, 1.26f},
 }};
 
-// Secondary caps sit in broken tiers on both sides of the stairway. The
-// far-right edge leaves a passage behind the stacks near y=376.
+// Paired inner and outer shelves. Stagger the breaks between the neighbouring
+// stacks so a traverse from the fall line always encounters another crown.
 inline constexpr std::array<EastPillow, 44> EastPillowFlanks{{
-    {351.f, 350.3f, 5.8f, 2.1f}, {359.f, 352.4f, 4.9f, 2.8f},
-    {352.f, 368.5f, 5.0f, 2.3f}, {360.f, 369.5f, 4.3f, 1.7f},
-    {366.f, 350.5f, 5.5f, 1.9f}, {375.f, 351.1f, 5.2f, 2.4f},
-    {368.f, 367.9f, 4.8f, 2.6f}, {377.f, 368.6f, 5.4f, 2.1f},
-    {383.f, 351.9f, 5.3f, 2.8f}, {391.f, 349.5f, 5.9f, 2.2f},
-    {385.f, 369.3f, 4.7f, 1.9f}, {393.f, 368.1f, 5.2f, 2.6f},
-    {400.f, 350.1f, 5.6f, 2.5f}, {408.f, 351.6f, 5.5f, 2.1f},
-    {401.f, 367.7f, 4.9f, 2.2f}, {409.f, 369.1f, 4.6f, 1.8f},
-    {416.f, 352.1f, 4.7f, 1.7f}, {426.f, 350.5f, 6.2f, 2.8f},
-    {417.f, 368.5f, 5.4f, 2.6f}, {426.f, 367.8f, 5.1f, 2.2f},
-    {435.f, 350.6f, 5.7f, 2.5f}, {443.f, 352.2f, 4.9f, 1.9f},
-    {434.f, 368.4f, 5.2f, 2.5f}, {442.f, 369.3f, 4.6f, 1.6f},
-    {452.f, 351.2f, 5.3f, 2.2f}, {460.f, 349.8f, 6.1f, 2.9f},
-    {451.f, 368.5f, 5.1f, 2.0f}, {459.f, 368.0f, 5.2f, 2.5f},
-    {468.f, 350.4f, 5.1f, 1.9f}, {477.f, 351.9f, 5.2f, 2.6f},
-    {467.f, 369.1f, 4.8f, 1.8f}, {476.f, 368.3f, 5.4f, 2.4f},
-    {486.f, 350.8f, 5.7f, 2.8f}, {494.f, 351.5f, 5.0f, 2.0f},
-    {485.f, 368.2f, 5.2f, 2.6f}, {494.f, 368.9f, 5.0f, 2.3f},
-    {502.f, 349.9f, 6.1f, 2.5f}, {511.f, 351.2f, 5.7f, 2.8f},
-    {502.f, 369.2f, 4.7f, 1.7f}, {510.f, 368.2f, 5.2f, 2.4f},
-    {520.f, 352.2f, 4.9f, 1.9f}, {529.f, 350.2f, 5.9f, 2.5f},
-    {519.f, 368.1f, 5.1f, 2.3f}, {528.f, 369.1f, 4.8f, 1.9f},
+    {349.3f, 353.8f, 4.5f, 1.56f}, {350.5f, 366.6f, 4.5f, 1.65f},
+    {351.2f, 348.5f, 4.9f, 1.95f}, {347.7f, 372.1f, 5.1f, 1.99f},
+    {354.8f, 353.9f, 4.5f, 1.59f}, {357.4f, 365.8f, 4.4f, 1.46f},
+    {358.4f, 347.5f, 5.1f, 1.91f}, {354.0f, 371.9f, 4.9f, 1.82f},
+    {361.7f, 353.7f, 4.4f, 1.50f}, {362.9f, 366.5f, 4.6f, 1.67f},
+    {363.4f, 348.5f, 4.9f, 1.92f}, {359.7f, 372.2f, 5.1f, 2.05f},
+    {368.3f, 354.0f, 4.6f, 1.66f}, {370.9f, 365.9f, 4.4f, 1.44f},
+    {372.1f, 347.5f, 5.1f, 1.94f}, {367.9f, 371.7f, 4.8f, 1.76f},
+    {375.4f, 353.5f, 4.4f, 1.44f}, {376.6f, 366.4f, 4.6f, 1.69f},
+    {376.9f, 348.5f, 4.8f, 1.89f}, {373.0f, 372.3f, 5.2f, 2.10f},
+    {380.4f, 354.1f, 4.6f, 1.71f}, {383.0f, 366.0f, 4.3f, 1.42f},
+    {384.4f, 347.5f, 5.2f, 1.97f}, {380.3f, 371.6f, 4.8f, 1.72f},
+    {389.1f, 353.4f, 4.3f, 1.39f}, {390.4f, 366.3f, 4.7f, 1.70f},
+    {390.6f, 348.5f, 4.8f, 1.86f}, {386.5f, 372.4f, 5.2f, 2.13f},
+    {394.6f, 354.2f, 4.7f, 1.75f}, {397.1f, 366.2f, 4.3f, 1.42f},
+    {398.6f, 347.6f, 5.2f, 2.00f}, {394.7f, 371.5f, 4.8f, 1.70f},
+    {401.9f, 353.3f, 4.3f, 1.35f}, {403.3f, 366.1f, 4.7f, 1.69f},
+    {403.4f, 348.4f, 4.8f, 1.83f}, {399.2f, 372.5f, 5.2f, 2.15f},
+    {408.0f, 354.3f, 4.7f, 1.78f}, {410.3f, 366.3f, 4.3f, 1.43f},
+    {411.8f, 347.6f, 5.2f, 2.02f}, {408.1f, 371.5f, 4.8f, 1.69f},
+    {416.2f, 353.3f, 4.3f, 1.33f}, {417.8f, 366.0f, 4.7f, 1.68f},
+    {417.9f, 348.3f, 4.8f, 1.81f}, {413.5f, 372.5f, 5.2f, 2.15f},
 }};
 
 inline bool OverlapsEastPillows(float x, float y, float size = 0.f)
 {
-    return x + size >= 336.f && x <= 548.f && y + size >= 342.f && y <= 375.f;
+    return x + size >= 340.f && x <= 436.f && y + size >= 341.f && y <= 379.f;
 }
 
 namespace EastStairs
@@ -86,30 +86,29 @@ inline float Ramp(float t)
 
 inline float Shoulder(const EastPillow& cap, float y)
 {
-    // Wind loads the inside of each bend and peels back the outside rim.
-    const float outside = cap.y > 360.f ? y - cap.y : cap.y - y;
-    return Smooth(outside / cap.radius) + Smooth((-outside - 3.7f) / (cap.radius - 3.7f));
+    return Smooth(std::abs(y - cap.y) / cap.radius);
 }
 
 inline float Apron(const EastPillow& cap, float y)
 {
-    return Smooth((cap.radius + 2.8f - std::abs(y - cap.y)) / 4.f);
+    return Smooth((cap.radius + 2.3f - std::abs(y - cap.y)) / 4.f);
 }
 
-inline constexpr float LipRise = .82f;
-inline constexpr float Landing = -2.1f;
+inline constexpr float LipRise = .63f;
+inline constexpr float Landing = -1.30f;
 }
 
 inline float EastPillowRim(const EastPillow& cap, float y)
 {
-    return cap.x + 3.4f - 2.7f * EastStairs::Shoulder(cap, y);
+    return cap.x + 1.3f - .95f * EastStairs::Shoulder(cap, y);
 }
 
 inline float EastPillowFoot(const EastPillow& cap, float y)
 {
-    // After the 24 degree rotation, dx_world = dx*cos(24) + dz*sin(24).
-    // A two-to-one descent gives a near-vertical front without an overfold.
-    return EastPillowRim(cap, y) + .5f * (cap.height + EastStairs::LipRise - EastStairs::Landing);
+    // The underlying 53 degree wall already descends .555 m per local
+    // metre. Vary the extra grade while keeping the rotated face upright.
+    const float grade = 1.46f - .20f * (cap.radius - 3.6f);
+    return EastPillowRim(cap, y) + (cap.height + EastStairs::LipRise - EastStairs::Landing) / grade;
 }
 
 namespace EastStairs
@@ -124,10 +123,10 @@ inline Sample Staircase(float x, float y)
 {
     // Each front cuts to the next landing. Blend out across the whole stack
     // so adjacent offset treads share an identical join at every y.
-    constexpr float entrance = 346.f;
+    constexpr float entrance = 344.f;
     if (x < entrance)
     {
-        return {Landing * Apron(EastPillows.front(), y) * Smooth((x - 336.f) / 10.f), 0.f};
+        return {Landing * Apron(EastPillows.front(), y) * Smooth((x - 340.f) / (entrance - 340.f)), 0.f};
     }
     const EastPillow* previous = nullptr;
     for (const auto& cap : EastPillows)
@@ -140,23 +139,28 @@ inline Sample Staircase(float x, float y)
         const float width = Apron(cap, y);
         const float rim = EastPillowRim(cap, y);
         const float shoulder = Shoulder(cap, y);
-        const float crest = cap.height - .85f * shoulder;
-        const float lip = LipRise * (rim - cap.x) / 3.4f;
+        const float crest = cap.height - .72f * shoulder;
+        const float lip = LipRise * (rim - cap.x) / 1.3f;
         float relief;
         float snow;
         if (x <= cap.x)
         {
             const float start = previous ? EastPillowFoot(*previous, y) : entrance;
             const float low = Landing * (previous ? Apron(*previous, y) : width);
-            const float u = (x - start) / (cap.x - start);
+            const float length = cap.x - start;
+            const float u = (x - start) / length;
             const float scoop = 4.f * u * (1.f - u);
-            relief = std::lerp(low, width * crest, u) - width * .18f * scoop * scoop;
+            // One metre of rise per metre cancels the baked wall in world
+            // space. Limit the scoop by the spare grade (peak derivative 3.08).
+            const float rise = width * crest - low;
+            const float depth = std::clamp((.97f * length - rise) / 3.08f, 0.f, .13f);
+            relief = std::lerp(low, width * crest, u) - width * depth * scoop * scoop;
             snow = Smooth(u);
         }
         else if (x < rim)
         {
             const float u = (x - cap.x) / (rim - cap.x);
-            relief = width * (crest + lip * u * (1.f + .55f * (1.f - u)));
+            relief = width * (crest + lip * u * (1.f + .95f * (1.f - u)));
             snow = 1.f - .15f * Smooth(u);
         }
         else
@@ -168,7 +172,7 @@ inline Sample Staircase(float x, float y)
         return {relief, width * snow * (1.f - shoulder)};
     }
     const auto& last = EastPillows.back();
-    const float exit = Smooth((548.f - x) / (548.f - EastPillowFoot(last, y)));
+    const float exit = Smooth((436.f - x) / (436.f - EastPillowFoot(last, y)));
     return {Landing * Apron(last, y) * exit, 0.f};
 }
 
@@ -179,10 +183,6 @@ inline Sample At(float x, float y)
         return {};
     }
     auto sample = Staircase(x, y);
-    if (std::abs(y - 360.f) < 2.5f)
-    {
-        return sample;
-    }
     for (const auto& cap : EastPillowFlanks)
     {
         const float dx = x - cap.x;
@@ -192,10 +192,17 @@ inline Sample At(float x, float y)
         }
         const float dy = y - cap.y;
         const float r2 = (dx * dx + dy * dy) / (cap.radius * cap.radius);
+        if (r2 >= 1.f)
+        {
+            continue;
+        }
         // A rounded maximum keeps the combined grade between the two
         // incoming grades, even where a flank intersects a vertical face.
         constexpr float blend = .12f;
-        const float dome = cap.height - (cap.height - Landing + blend) * r2;
+        // Continue the parabola along its tangent at half radius so the
+        // uphill shoulder never rises faster than the headwall descends.
+        const float profile = (r2 < .25f ? r2 : std::sqrt(r2) - .25f) / .75f;
+        const float dome = cap.height - (cap.height - Landing + blend) * profile;
         const float join = (std::max)(0.f, blend - std::abs(sample.relief - dome));
         sample.relief = (std::max)(sample.relief, dome) + join * join / (4.f * blend);
         sample.snow = (std::max)(sample.snow, Smooth(1.f - r2));
