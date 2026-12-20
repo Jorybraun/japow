@@ -69,31 +69,48 @@ void ASnowCourse::AdvanceSpray(const JapowSim::SkiMotion& Motion, float Dt)
         const float Closing = Index == 0 ? Motion.leftSinkRate : Motion.rightSinkRate;
         const float Impact = FMath::Clamp(Closing / 3.f, 0.f, 1.f);
         const FVector Forward(FMath::Cos(Ski.yaw), FMath::Sin(Ski.yaw), 0.);
-        const FVector Out = FVector(-Forward.Y, Forward.X, 0.) * (Index == 0 ? -1. : 1.);
+        const float Side = Index == 0 ? -1.f : 1.f;
+        const FVector Out = FVector(-Forward.Y, Forward.X, 0.) * Side;
         const FVector Boot(Motion.x + Ski.offsetX, Motion.y + Ski.offsetY, Ski.height + Ski.sink);
         const auto Snow = Field->Sample(Boot.X, Boot.Y);
         const float Loft = FMath::Clamp(1.f - 15.f * Snow.water - Snow.compaction, 0.22f, 1.f);
         const float Skid = FMath::Clamp(FMath::Abs(Ski.slip) + Motion.skid, 0.f, 1.f);
-        // Short-lived leading wave travels with the shovel, then peels
-        // outwards into the slower wake. Its height follows displaced depth.
-        const float Wave = FMath::Min(0.52f, Ski.sink * (1.3f + Skid) + 0.15f * Impact);
+        // Positive slip sweeps snow to ski-left. Widen that fan and pinch
+        // the opposite one without flipping either through the rider.
+        const float Across = Motion.speed * FMath::Sin(Ski.slip);
+        const float Fan = 1.f - Side * FMath::Clamp(Across * 0.2f, -0.65f, 0.65f);
+        const float TipRise = JapowSim::ContactArm * FMath::Sin(Ski.pitch);
+        const float Contact = Ski.sink / (Ski.sink + FMath::Max(0.f, Ski.tipClearance));
         if (Puffs.Num() < 720 && Motion.speed > 2.f)
         {
-            const FVector Lip = Boot + Forward * (0.42 + MistRandom.FRandRange(0.f, 0.24f))
-                + Out * 0.13 + FVector::UpVector * (Wave * 0.25);
-            const FVector Curl = Forward * Motion.speed * 0.93 + Out * (1.4 + Skid * 2.1)
-                + FVector::UpVector * (Wave * 6.);
+            // Sample a curved lip from the foremost buried point back to
+            // the flanks. The shoulders peel away faster than the nose.
+            const float Peel = MistRandom.FRand();
+            const float Along = Contact * (1.f - 0.5f * Peel * Peel);
+            const float Rise = Along * (TipRise - Ski.tipClearance - Ski.sink);
+            const float Wave = FMath::Min(0.52f, Ski.sink * (1.3f + Skid) + 0.15f * Impact);
+            const FVector Lip = Boot + Forward * (JapowSim::ContactArm * Along)
+                + Out * (0.06f + 0.16f * Peel * Fan) + FVector::UpVector * (Rise + Wave * 0.25f);
+            const FVector Curl = Forward * Motion.speed * (1.f - 0.22f * Peel)
+                + Out * ((1.4f + Skid * 2.1f) * Fan * (0.5f + Peel))
+                + FVector::UpVector * (Wave * (4.f + 4.f * Peel) * Loft);
             Puffs.Add(FPuff{Lip, Curl, 0.f, 0.18f, Wave + 0.07f});
         }
+        // Divert a share of the existing wake to the loaded tail strip.
+        const float TailShare = Ski.tailLoad / Ski.load * FMath::Clamp(Ski.tailSink / 0.15f, 0.f, 1.f);
+        const FVector Tail = Boot - Forward * JapowSim::ContactArm
+            + FVector::UpVector * (Ski.tailSink - Ski.sink - TipRise);
         const float Flux = FMath::Min(Ski.sink * Motion.speed, 4.f) + 7.f * Impact + 4.f * Skid;
         const int32 Count = FMath::FloorToInt(Flux * Loft * 32.f * Dt + MistRandom.FRand());
         for (int32 I = 0; I < Count && Puffs.Num() < 768; ++I)
         {
             const float Lift = (1.7f + Impact * 5.2f + Skid * 2.8f) * Loft;
             const FVector Velocity = Forward * Motion.speed * MistRandom.FRandRange(0.49f, 0.91f)
-                + Out * MistRandom.FRandRange(0.6f, 4.5f)
+                + Out * MistRandom.FRandRange(0.6f, 4.5f) * Fan
                 + FVector::UpVector * Lift * MistRandom.FRandRange(0.6f, 1.35f);
-            Puffs.Add(FPuff{Boot + Forward * MistRandom.FRandRange(-0.55f, 0.59f), Velocity, 0.f,
+            const FVector Source = MistRandom.FRand() < TailShare
+                ? Tail : Boot + Forward * MistRandom.FRandRange(-0.55f, 0.59f * Contact);
+            Puffs.Add(FPuff{Source, Velocity, 0.f,
                 static_cast<float>(Loft * MistRandom.FRandRange(0.40f, 0.77f)),
                 static_cast<float>(MistRandom.FRandRange(0.055f, 0.24f + Impact * 0.15f))});
         }
