@@ -12,7 +12,7 @@ Master prompt: `PROMPT.md` (start with its "PRIMARY PRIORITY: Snow-First Archite
 
 **Title:** JAPOW: Building a Japan Powder Ski-Film Game with Devin
 
-**Pitch:** JAPOW is a Windows PC / Xbox backcountry skiing game with EA Skate-style skiing and the big-mountain scope of *Steep*, filmed like a real Poor Boyz / Matchstick ski movie with Warren Miller scale, set in Japanese powder (zones like Niseko and Asahidake). The mood is calm and serene, not a race. It should look like an old 16mm ski film. **Snow is the #1 priority:** temperature and humidity change the snow, from light, dry champagne cold-smoke to heavy wet snow, and the game should make that difference visible and felt. The skier is **Devin, as a plushie**. Jory has never built a game before, and the workshop shows how far Devin gets.
+**Pitch:** JAPOW is a Windows PC / Xbox backcountry skiing game with EA Skate-style skiing and the big-mountain scope of *Steep*, filmed like a real Poor Boyz / Matchstick ski movie with Warren Miller scale, set in Japanese powder (zones like Niseko and Asahidake). The mood is calm and serene, not a race. It stays a serious skiing game, drawn in a bold black and red Japanese anime style. **Snow is the #1 priority:** temperature and humidity change the snow, from light, dry champagne cold-smoke to heavy wet snow, and the game should make that difference visible and felt. The skier is **Devin, as a plushie**. Jory has never built a game before, and the workshop shows how far Devin gets.
 
 **Pipeline (from `PROMPT.md`):**
 
@@ -23,7 +23,7 @@ Master prompt: `PROMPT.md` (start with its "PRIMARY PRIORITY: Snow-First Archite
    3. `SnowRenderer`: real 3D trenches and berms, not flat decal tracks.
    4. `SnowFX` + audio: chunks, cold-smoke plumes and surface-reactive snow sound.
 3. **Snow Gate.** A side-by-side clip of the same carve in **Champagne Cold-Smoke (−15 °C)** and **Heavy Wet (−1 °C)**. If they look or feel the same, the gate has not passed.
-4. **Phase 2: one 60-second Hokkaido vertical slice.** Art direction, outfits (including the plushie Devin skier), and calm Japanese music, on top of the finished snow.
+4. **Phase 2: one 60-second Hokkaido vertical slice.** The black and red anime art direction, the plush Devin otter skier (on two skis, never a snowboard), and calm Japanese music, on top of the finished snow.
 5. **Phase 3: the rest** of the mountain, touring, tricks, cameras and polish.
 
 **This recording covers:** Phase 0, Devin's first reply, and the first stacked PR (`SnowField`). Later steps are listed for follow-up recordings.
@@ -149,13 +149,13 @@ Each chapter has what to say, what to do on screen, and what the viewer sees. Th
 
 ### Chapter 2: The game
 
-- **Say:** JAPOW is a backcountry skiing game set in Japan: EA Skate-style skiing with the big-mountain scope of *Steep*, filmed like a Poor Boyz / Matchstick ski movie with Warren Miller scale, in Japanese powder like Niseko and Asahidake. Calm, not a race. Old 16mm ski-film look.
+- **Say:** JAPOW is a backcountry skiing game set in Japan: EA Skate-style skiing with the big-mountain scope of *Steep*, filmed like a Poor Boyz / Matchstick ski movie with Warren Miller scale, in Japanese powder like Niseko and Asahidake. Calm, not a race. Serious skiing game, bold black and red anime style.
 - **Do:** Open the Jorybraun/japow repo on GitHub.
 - **Viewer sees:** The repo and its files.
 
 ### Chapter 3: Why I wanted to build it
 
-- **Say:** Inspired by Jared Palmer building an SSX/Steep-inspired game with Devin. The biggest thing is the snow: champagne cold-smoke vs heavier, wetter snow, changed by temperature and humidity. "And I want the skier to be Devin, as a plushie."
+- **Say:** Inspired by Jared Palmer building an SSX/Steep-inspired game with Devin. The biggest thing is the snow: champagne cold-smoke vs heavier, wetter snow, changed by temperature and humidity. "And I want the skier to be Devin, as a plushie." The plushie is the plush Devin otter from the approved key art, skiing on two skis.
 - **Do:** Open `PROMPT.md` and scroll to the snow-first section. Then open `docs/snow-physics-research.md`. Optionally show the early snow lab from section 4 as the idea of weather-driven snow, not as the game.
 - **Viewer sees:** The snow-first plan and the snow research.
 
@@ -226,5 +226,5 @@ Same pattern every time: one prompt, one stacked PR, Devin shows evidence, you p
 2. **`SnowRenderer`:** 3D trenches and berms driven by `SnowField`, never 2D decal tracks.
 3. **`SnowFX` + audio:** chunks, cold-smoke plumes and surface-reactive snow sound.
 4. **Snow Gate:** side-by-side clip of the same carve in Champagne Cold-Smoke (−15 °C) and Heavy Wet (−1 °C), plus the heatmap for both. You approve before Phase 2.
-5. **Phase 2:** one 60-second Hokkaido vertical slice with art direction, outfits (the plushie Devin skier) and calm Japanese music.
+5. **Phase 2:** one 60-second Hokkaido vertical slice with the black and red anime art direction, the plush Devin otter skier on two skis, and calm Japanese music.
 6. **Phase 3:** the rest of the mountain, touring, tricks, cameras and polish.

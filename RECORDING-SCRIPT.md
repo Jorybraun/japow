@@ -58,7 +58,7 @@ OBS Studio (free) records the Mac screen, your iPhone camera and the microphone 
 
 **I want it to feel calm, not like a race.**
 
-**And I want it to look like an old ski film, shot on 16mm.**
+**And I want it to be a serious skiing game, with a sick black and red anime style.**
 
 *DO:* Open the Jorybraun/japow repo on GitHub.
 
@@ -86,7 +86,7 @@ OBS Studio (free) records the Mac screen, your iPhone camera and the microphone 
 
 **I want the game to feel that difference.**
 
-**And I want the skier to be Devin, as a plushie.**
+**And I want the skier to be Devin, as a plushie otter.**
 
 *DO:* Open `PROMPT.md` and scroll to the snow-first section. Then open `docs/snow-physics-research.md`.
 

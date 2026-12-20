@@ -1,6 +1,6 @@
 ---
 name: design
-description: Visual design and game feel for JAPOW. Every child session and the integration step should follow it.
+description: Visual design and game feel for JAPOW. The Devin session should follow it.
 ---
 
 ## ⭐ PRIMARY PRIORITY: Snow-First Design
@@ -12,32 +12,37 @@ description: Visual design and game feel for JAPOW. Every child session and the 
 - **Four isolated snow subsystems (one stacked PR each), all centered on `SnowField`:**
   1. **`SnowField` (Data Layer):** grid/render-target of depth, density (kg/m³ from `tempC`, `humidityPct`, `windKph`, riming), liquid water content % (separate from density), crust strength, and runtime deformation (sunken trench + mass-conserving raised berms). Verify with a debug heatmap.
   2. **`SkiSnowSolver` (Physics):** fixed-timestep 60–120 Hz tip/waist/tail solver querying `SnowField` for sink damping, displacement planing lift (porpoise bounce), edge hold and lateral drag. Verify with force-vector overlays and live sliders.
-  3. **`SnowRenderer` (Visuals):** runtime tessellated heightfield displacement (*God of War Ragnarök*, *Horizon: The Frozen Wilds* persistent trails), cold blue-cyan subsurface scattering in trenches, micro-glint sparkle, wet vs dry roughness.
+  3. **`SnowRenderer` (Visuals):** runtime tessellated heightfield displacement (*God of War Ragnarök*, *Horizon: The Frozen Wilds* persistent trails), stylised shadow shapes in trenches (deep black to dark crimson in the anime look), micro-glint sparkle, wet vs dry roughness.
   4. **`SnowFX` + `SnowAudio` (Feedback):** two-tier GPU compute particles (ballistic chunks + lingering volumetric cold-smoke plumes that white-room the lens) and surface-reactive audio, all reading `SnowField` density.
 - **Snow Gate:** before Phase 2, attach a side-by-side Snow Gym clip of the exact same carve in **Champagne Cold-Smoke (−15 °C, 60% RH, 35–45 kg/m³)** vs **Heavy Coastal/Wet (−1 °C, 95% RH, 180–300 kg/m³)**, showing visibly distinct sink depth, porpoise rebound, trench/berm profile, and plume hang time vs heavy fast-dropping clumps.
 - ***Steep* (2016) benchmark.** Keep: massive vertical scale and chutes, rider mass/momentum, dynamic wind and surface audio, and an optional first-person GoPro camera mode next to the primary 8mm handheld ski-filmer cam. Beat: no hard white plane with 2D decal tracks, no sparse alpha-smoke puffs, no flat grey shadows, no floating arcade `+140 X3` score HUD.
 - **Cross-platform friendly:** Jory also tests on a 16 GB Apple Silicon MacBook as well as the Windows NVIDIA T4 VM. Where compatible with the Windows/Xbox GDK target, keep core graphics cleanly cross-platform (Metal/Vulkan/DX12 via Godot 4 or wgpu/SDL3) and working memory under ~4–6 GB.
 
-## Direction: old-school 8mm/16mm Japan ski film
+## Direction: bold black and red Japanese anime style
 
-JAPOW should look like a frame from an old analog ski film shot in Japan by a crew like Poor Boyz or Matchstick, not a polished resort game or sterile digital 4K. Use the engine chosen in Phase 0.
+**Art direction update (20 Dec 2026):** JAPOW is still a **serious backcountry skiing game**: EA Skate-style skiing, *Steep* big-mountain scope, ski-film feel (framed and filmed like a real ski film from a crew like Poor Boyz or Matchstick), Japanese powder. It is not a cartoon joke game. The look is now a **bold black and red Japanese anime style** instead of the earlier pale blue-white 8mm/16mm film look. Full bible: [`docs/art-direction.md`](../../../docs/art-direction.md). Use the engine chosen in Phase 0.
 
-- Film: soft halation around bright snow and sky, subtle organic film grain, slight gate weave, soft vignette.
-- Color: low-contrast, cold blue-white overcast snow and fog. The skier's bright burnt-orange/yellow shell is the one warm pop.
-- Trees: ghostly pale Hokkaido birch glades and snow-loaded trees, fading into mist. Instanced.
-- Villages: small Japanese mountain villages in the valley below the backcountry bowls and hits: wooden houses, utility poles, cedar forest, overcast valley.
-- Snow: cold, dry blower powder. Visible spray on turns, face-shots that cover the lens, tracks that stay carved into the surface.
-- Light and weather: flat light, storm days with low visibility, bluebird days, alpenglow. Follow references/frames/ and references/.
+- Anime rendering: sharp ink outlines, cel shading with hard-edged shadow shapes, deep black shadows, crimson/red accents, rim light and lighting, dramatic anime shading, high contrast.
+- Color: black, deep charcoal and crimson red in shadows, sky, trees in shadow, accents and post-processing. **Snow stays readable:** snow can stay white or light where needed so trenches, berms, tracks and powder spray are always visible. Snow must never disappear into red.
+- Trees: Hokkaido birch glades and snow-loaded trees, drawn with ink outlines and cel shading, fading into dark or red-tinted mist. Instanced.
+- Villages: small Japanese mountain villages in the valley below the backcountry bowls and hits: wooden houses, utility poles, cedar forest, overcast valley, in the same anime style.
+- Snow: cold, dry blower powder. Visible spray on turns, face-shots that cover the lens, tracks that stay carved into the surface. Real 3D snow, not flat drawn shapes.
+- Light and weather: storm days with low visibility, bluebird days, alpenglow, all graded toward black and red while keeping snow readable.
 - Cameras: handheld-feeling follow cam, telephoto long lens, POV.
-- Title and transitions: a sunrise 8mm/16mm film burn flaring warm crimson-orange across white Hokkaido snow, resolving into a minimalist rising sun / Japan flag motif, for the title screen and ski-film segment cuts.
+- Title and transitions: the approved key art look for the title screen (JAPOW across a sideways hot dog at the top, DEVIN at the bottom, plush Devin otter, Mount Fuji, red rising sun); a red rising sun motif for ski-film segment cuts.
 - HUD: minimal and quiet, so the mountain reads. Monospace numbers if any.
-- Placeholder art is fine in Phase 1. Fun comes first, but keep the orange shell and the film grade.
+- References (not committed to the repo): the approved key art, the black and red anime gameplay concept with the otter on two skis, and [this dark high-contrast anime video](https://x.com/tetsuoai/status/2134417211997737068).
+- Placeholder art is fine in Phase 1. Fun and snow come first; the anime look starts in Phase 2.
 
-## Skier outfit picker (with cloth physics)
+## The skier: Devin as a plush otter
 
-The skier is not locked to one outfit. Offer a kit picker, and give every kit wind/spring cloth physics so jackets, hoods and baggy pants ripple and snap in high-speed powder turns and big airs.
+The main character is **Devin, as a plush otter**, matching the approved key art: a stuffed plush otter with tan-brown fur, a cream-white muzzle and chest, a black nose, whiskers, small dark eyes and ski goggles. It **skis on two separate skis and holds ski poles. Never a snowboard.** It moves like a serious, weighted skier.
 
-1. **Hokkaido backcountry baggy (default film look):** burnt-orange oversized gore-tex shell jacket, baggy dark snow pants, goggles, helmet or beanie. Pops hard against pale birch trees and cold mist.
+## Optional outfit picker (with cloth physics)
+
+Optional clothing can go on the plush otter if it still reads clearly as the otter. Offer a kit picker, and give every kit wind/spring cloth physics so jackets, hoods and baggy pants ripple and snap in high-speed powder turns and big airs. The default look is the plush otter as in the approved key art.
+
+1. **Hokkaido backcountry baggy:** burnt-orange oversized gore-tex shell jacket, baggy dark snow pants, goggles, helmet or beanie.
 2. **Old-school 80s/90s hot-dogger:** vintage color-blocked neon/teal/magenta/yellow one-piece snowsuit or retro racing shell, headband or pom beanie, retro wraparound or glacier shades, loud retro ski graphics.
 3. **Additional swappable shells and kits:** for example a muted olive or navy Japanese backcountry shell.
 
@@ -45,18 +50,16 @@ The skier is not locked to one outfit. Offer a kit picker, and give every kit wi
 
 Flat white snow, an empty blue gradient sky, tiny flat puffs, a rigid skier, a locked camera and neon HUD boxes are the baseline to beat. On the T4:
 
-1. **Volumetric deep powder and subsurface scattering:** deep persistent heightfield trenching (waist-deep S-turns); subsurface scattering with a cold blue glow in snow crevices and sunlit crests; micro-glint crystal sparkle; thick lit volumetric powder plumes that wash across the lens on face shots.
-2. **Volumetric Hokkaido atmosphere:** layered height fog and overcast mist, pale birch trees fading naturally into haze, drifting wind-blown snowfall with depth parallax, soft volumetric light shafts. Never a flat blue gradient sky.
-3. **Real ski-filmer camera and 8mm/16mm post stack:** follow-lag, subtle handheld filmer shake, speed-driven FOV breathing, shallow depth of field (distant villages and peaks softly blurred), halation around bright snow, fine analog grain, subtle gate weave, cold blue-white grade.
-4. **Cloth physics and weighted IK style:** dynamic jacket and pant wind flutter, smooth IK hand-to-ski grab blending, loose pole posture, weight shifts. Never rigid snap-to-pose canned animations.
-5. **Near-HUDless film UI:** no neon arcade HUD boxes or giant pop-up trick banners during gameplay. A minimal film-counter readout, or zero HUD in filmer mode, so every frame looks like a ski-movie still.
+1. **Volumetric deep powder, readable in the anime style:** deep persistent heightfield trenching (waist-deep S-turns); stylised cel-shaded shadow shapes in snow crevices that stay clearly separate from the lit snow; micro-glint crystal sparkle; thick lit volumetric powder plumes that wash across the lens on face shots.
+2. **Volumetric Hokkaido atmosphere in black and red:** layered height fog and mist tinted dark and crimson, ink-outlined birch trees fading into haze, drifting wind-blown snowfall with depth parallax, dramatic red light shafts. Never a flat blue gradient sky.
+3. **Real ski-filmer camera and anime post stack:** follow-lag, subtle handheld filmer shake, speed-driven FOV breathing, shallow depth of field (distant villages and peaks softly blurred), ink outlines, cel shading, deep blacks, crimson grade that keeps snow readable.
+4. **Cloth, fur and weighted IK style:** dynamic wind flutter on any outfit, plush fur reacting to speed and spray, smooth IK hand-to-ski grab blending, loose pole posture, weight shifts. Never rigid snap-to-pose canned animations.
+5. **Near-HUDless film UI:** no neon arcade HUD boxes or giant pop-up trick banners during gameplay. A minimal readout, or zero HUD in filmer mode, so every frame looks like an anime ski-movie still.
 
 ## Check before you open the pull request
 
 1. Take screenshots of: the title card, the test slope, a powder turn with spray, a birch-glade face-shot, a trick in the air, a landing, touring with skins, turbo on, a view down to the village.
-2. Look at each one at full size. Fix anything misaligned, clipped, low contrast or unfinished, and anything that looks digital instead of like film.
-3. Put the final screenshots in the pull request description, next to the reference frames.
-
+2. Look at each one at full size. Fix anything misaligned, clipped, low contrast or unfinished, anything that breaks the black and red anime style, and any frame where the snow, tracks or powder spray are hard to read.
 
 ## Mood & Anti-Reference: Serenity, Not a Race
 
