@@ -273,6 +273,13 @@ void CheckDeepLanding(SkiContact snow)
     {
         ski.height += 4.5f;
     }
+    SkiMotion bank;
+    bank.speed = 12.f;
+    bank.hipHeight = 0.34f;
+    bank.skis[0].verticalSpeed = 5.f;
+    bank.Step(Tick, Right, snow, snow);
+    Require(bank.skis[0].bracedLanding && !bank.skis[1].bracedLanding,
+            "Rising bank must brace the closing leg independently");
     float deepest = 0.f;
     for (int tick = 0; tick < 240; ++tick)
     {

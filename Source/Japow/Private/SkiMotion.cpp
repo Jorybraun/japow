@@ -178,13 +178,13 @@ float LegSupport(SkiMotion& m, SkiBlade& ski, float side, float dt)
     // transfers the remaining impact to the ski instead of letting the
     // pelvis pass through the binding. Damp only relative closing motion.
     const float folded = (std::max)(0.f, 0.38f - extension);
-    // Brace on a fast fall and keep taking load through deceleration.
+    // Brace on a fast fall or a bank driving a ski up into the body.
     // A normal short hop leaves the skier free to absorb it in a tuck.
-    if (m.hipSpeed < -4.1f)
+    if (m.hipSpeed < -4.1f || relativeSpeed < -4.1f)
     {
         ski.bracedLanding = true;
     }
-    else if (m.hipSpeed >= 0.f && extension >= 0.38f)
+    else if (relativeSpeed >= 0.f && extension >= 0.38f)
     {
         ski.bracedLanding = false;
     }
