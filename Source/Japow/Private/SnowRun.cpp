@@ -27,12 +27,29 @@ SkiProfile Profile(const SnowField& field, const SkiMotion& motion, const SkiBla
 
 void SnowRun::Begin(const SnowField& field)
 {
-    *this = SnowRun{};
+    // Keep the player's tuning when returning to the same snow.
+    SnowRun fresh;
+    fresh.finish = field.HasPillows() ? CrownFinish : CourseEnd;
+    fresh.motion.planingLift = motion.planingLift;
+    fresh.motion.sinkDamping = motion.sinkDamping;
+    fresh.motion.lateralDrag = motion.lateralDrag;
+    fresh.motion.turnRebound = motion.turnRebound;
+    fresh.motion.tipDiveThreshold = motion.tipDiveThreshold;
+    *this = fresh;
     for (auto& ski : motion.skis)
     {
         ski.height = field.Sample(motion.x, motion.y + ski.offsetY).surface;
     }
     motion.hipHeight += 0.5f * (motion.skis[0].height + motion.skis[1].height);
+}
+
+void SnowRun::ToggleMovement(const SnowField& field)
+{
+    if (AtEnd())
+    {
+        Begin(field);
+    }
+    moving = !moving;
 }
 
 void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
@@ -57,7 +74,8 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
         const float dy = pole.y - motion.y;
         const float behind = -(dx * fx + dy * fy);
         // Keep the tip anchored only within arm and pole reach.
-        if (plantAge < 0.14f && behind < 0.58f && motion.speed > 1.f)
+        if (plantAge < 0.14f && behind < 0.44f && motion.speed > 1.f &&
+            motion.skis[0].load + motion.skis[1].load > 0.f)
         {
             pole.support = initialSupport * (1.f - plantAge / 0.14f);
             return;
@@ -66,10 +84,11 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     }
     if (pole.side >= 0 && !armed)
     {
-        pole.reach = (std::max)(0.f, pole.reach - 7.f * dt);
+        pole.reach = (std::max)(0.f, pole.reach - 4.8f * dt);
         pole.x += travel * fx;
         pole.y += travel * fy;
-        pole.z += 1.8f * dt;
+        const float clearance = field.Sample(pole.x, pole.y).surface + 0.02f;
+        pole.z = (std::max)(clearance, pole.z + 2.4f * dt);
         if (pole.reach == 0.f)
         {
             pole.side = -1;
@@ -82,6 +101,7 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     {
         pole.side = outside;
         armed = true;
+        releasing = false;
         swingTime = 0.f;
     }
     if (!armed)
@@ -91,19 +111,29 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     const float direction = pole.side == 0 ? 1.f : -1.f;
     const float side = -direction * 0.69f;
     swingTime += dt;
-    pole.reach = (std::min)(0.92f, swingTime * 4.5f);
-    pole.x = motion.x + 0.53f * fx - side * fy;
-    pole.y = motion.y + 0.53f * fy + side * fx;
+    // Carry the basket behind the hand while the turn is loaded. A wrist
+    // swing starts on release, not at the beginning of a long traverse.
+    const bool feather = motion.edgeEffort > 0.32f && input.edge < 0.24f;
+    // Abort a feather if the rider reloads the old edge before contact.
+    if (input.steer * direction > 0.35f && input.edge > 0.45f)
+    {
+        releasing = false;
+    }
+    releasing |= input.steer * direction < 0.22f || feather;
+    const float target = releasing ? 1.f : 0.36f;
+    pole.reach += std::clamp(target - pole.reach, -dt * 5.f, dt * (releasing ? 12.f : 2.f));
+    // Aim downhill from the outside shoulder, not across the new ski.
+    pole.x = motion.x + 0.42f * fx - side * fy + 0.14f;
+    pole.y = motion.y + 0.42f * fy + side * fx;
     const auto snow = field.Sample(pole.x, pole.y);
-    pole.z = snow.surface + 0.11f;
+    pole.z = snow.surface + 0.22f * (1.f - pole.reach);
     const float edge = 0.5f * (motion.skis[0].edge + motion.skis[1].edge) * direction;
     if (edge <= 0.f || motion.speed < 1.f)
     {
         armed = false;
         return;
     }
-    const bool feather = motion.edgeEffort > 0.32f && input.edge < 0.24f;
-    if (pole.reach >= 0.90f && (input.steer * direction < 0.22f || feather))
+    if (pole.reach >= 0.99f && releasing && swingTime >= 0.17f)
     {
         armed = false;
         if (snow.depth < 0.06f || std::abs(pole.y) > 15.f ||
@@ -111,14 +141,14 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
         {
             return;
         }
-        const float depth = (std::min)(snow.depth, 0.135f);
+        const float depth = (std::min)(snow.depth, 0.085f);
         field.Puncture(pole.x, pole.y, depth);
         pole.z = snow.surface - depth;
         pole.reach = 1.f;
         pole.planted = true;
         // Store compression at contact. Resampling the punctured mesh would
         // make the support impulse depend on the tip's position in a grid cell.
-        initialSupport = 46.f * depth / 0.135f;
+        initialSupport = 46.f * depth / 0.085f;
         pole.support = initialSupport;
         plantedThisStep = true;
         plantAge = 0.f;
@@ -137,6 +167,28 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     const SkiMotion previous = motion;
     AdvancePole(dt, input, field);
     motion.StepProfiles(dt, input, snow);
+    // A loaded ski over a crown counts even if only the tip touches.
+    if (field.HasPillows())
+    {
+        for (const auto& ski : motion.skis)
+        {
+            if (ski.load <= 0.f)
+            {
+                continue;
+            }
+            const float x = previous.x + ski.offsetX;
+            const float y = previous.y + ski.offsetY;
+            touchedFirst |= field.OnCrown(0, x, y);
+            touchedMiddle |= field.OnCrown(1, x, y);
+            touchedLast |= field.OnCrown(2, x, y);
+        }
+    }
+    if (AtEnd())
+    {
+        motion.x = finish;
+        motion.speed = 0.f;
+        moving = false;
+    }
     for (int side = 0; side < 2; ++side)
     {
         const auto& ski = motion.skis[side];
@@ -155,7 +207,7 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
         float& next = distanceToStamp[side];
         while (next <= distance)
         {
-            if (ski.sink > 0.f)
+            if (ski.sink > 0.f && ski.load > 0.f)
             {
                 const float yaw = motion.hitBoundary ? previous.skis[side].yaw : ski.yaw;
                 field.Stamp(x + dx * next / distance, y + dy * next / distance, yaw, ski.sink);
