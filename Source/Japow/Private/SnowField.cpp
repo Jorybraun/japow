@@ -41,9 +41,25 @@ float TurnProfile(float x, float y)
     const float envelope = (std::max)(0.f, 1.f - t * t);
     return envelope * envelope * envelope;
 }
+
+float PillowLine(float x, float y)
+{
+    // Joined crowns on the existing measurement strip. The derivative
+    // vanishes at each rim so neither ski gets a step in surface height.
+    auto cap = [x, y](float cx, float cy, float length, float width, float rise)
+    {
+        const float u = (x - cx) / length;
+        const float v = (y - cy) / width;
+        const float shape = (std::max)(0.f, 1.f - u * u - v * v);
+        return rise * shape * shape;
+    };
+    return cap(31.f, 0.f, 4.5f, 3.4f, 0.76f)
+         + cap(36.f, 0.25f, 3.1f, 2.6f, 1.05f)
+         + cap(41.5f, -0.35f, 4.f, 3.2f, 0.60f);
+}
 }
 
-SnowField::SnowField()
+SnowField::SnowField(bool pillows) : pillowLine(pillows)
 {
     Reset(false);
 }
@@ -182,7 +198,7 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     }
     // Keep the roller analytic so coarse grid boundaries and newly allocated
     // tiles cannot introduce steps in slope or spikes in normal acceleration.
-    column.surface += 2.25f * TurnProfile(x, y);
+    column.surface += pillowLine ? PillowLine(x, y) : 2.25f * TurnProfile(x, y);
     // Interpolate conserved quantities before recovering the intensive ones.
     const float invDepth = column.depth > 0.f ? 1.f / column.depth : 0.f;
     return {column.surface, column.depth, column.mass * invDepth,

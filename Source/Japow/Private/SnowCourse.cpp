@@ -89,7 +89,7 @@ UProceduralMeshComponent* ASnowCourse::MakeMesh()
 void ASnowCourse::BeginPlay()
 {
     Super::BeginPlay();
-    Field = MakeUnique<JapowSim::SnowField>();
+    Field = MakeUnique<JapowSim::SnowField>(FParse::Param(FCommandLine::Get(), TEXT("Pillows")));
     for (int32 Index = 0; Index < Rows * Columns; ++Index)
     {
         Tiles.Add(MakeMesh());
@@ -169,7 +169,18 @@ void ASnowCourse::UpdateTile(int32 Index)
             const double Y = (Index % Columns + double(J) / Steps) * TileSize - 15;
             const auto Snow = Field->Sample(X, Y);
             Points.Add(FVector(X, Y, Snow.surface) * 100.);
-            Colors.Add(SnowColor(Snow, View));
+            FColor Color = SnowColor(Snow, View);
+            if (Field->HasPillows() && View == ESnowView::Natural && X >= 25 && X <= 46)
+            {
+                // Shade the downhill lip from the undisturbed profile. This
+                // keeps the lighting continuous across mesh detail changes.
+                const float Fall = Field->Undisturbed(X - 0.1, Y).surface
+                                 - Field->Undisturbed(X + 0.1, Y).surface;
+                const float Shade = FMath::Clamp(6.f * Fall, 0.f, 0.72f);
+                Color = FMath::Lerp(FLinearColor::FromSRGBColor(Color),
+                                    FLinearColor(0.025f, 0.065f, 0.14f), Shade).ToFColor(true);
+            }
+            Colors.Add(Color);
         }
     }
     DrawGrid(Tiles[Index], Steps + 1, Points, Colors);

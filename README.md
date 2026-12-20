@@ -20,6 +20,10 @@ Press **Enter / A** to start or pause. Steer with **A/D** or the left stick. Mov
 
 Turn right, link left across the centre and press **R / Y** to return to the top. Start a straight run to cross your first line. **P / X** switches between cold and wet snow and clears tracks. For half speed, launch with `-SkiSpeed=0.5`.
 
+### Try the pillow line
+
+Add `-Pillows` to the game launch command to replace the diagonal roller with three rounded caps on the same slope. Start straight in cold snow. Squeeze **both triggers together** (keyboard **Left Ctrl**) to fold both legs as you approach the first cap. Hold through the crest to touch the middle cap. Release as you climb the first lip to extend and try to clear the middle one. Steer into the next turn as you land. A single trigger still tightens the corresponding turn. Switch snow twice to repeat on fresh powder.
+
 ### What to feel in a turn
 
 Use one reference moment, name the technique and change one setting per run. The workflow follows the reference, vocabulary and live tuning chapters at 0:30, 3:29 and 5:51 in [Lauren Tan and Thariq’s conversation with xQc](https://x.com/alexmichael/status/2132289701050532012). These skiing terms describe JAPOW’s model.
