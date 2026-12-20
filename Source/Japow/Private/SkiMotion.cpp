@@ -35,7 +35,9 @@ void Athlete(SkiMotion& m, const SkiInput& input, float dt)
     const float brake = std::clamp(input.brake, 0.f, 1.f);
     // The dedicated brake requests the skid portion of the stance. The
     // fore-aft control retains its shallow trim range for floating tips.
-    const float brakeSeat = brake > 0.f ? std::lerp(0.15f / 0.34f, 1.f, std::sqrt(brake)) : input.aft;
+    // Blend from the requested fore-aft stance so a small brake input cannot
+    // flip a deliberately forward athlete behind the bindings.
+    const float brakeSeat = std::lerp((std::min)(input.aft, 0.f), 1.f, std::cbrt(brake));
     const float back = (std::max)(input.aft, brakeSeat);
     m.trim = Approach(m.trim, std::clamp(back, -1.f, 1.f), 10.f, dt);
     m.hipSetback = 0.34f * (std::max)(m.trim, 0.f);

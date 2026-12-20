@@ -58,6 +58,9 @@ void CheckSkidAndCatch(SkiContact snow)
     const auto coast = Ride(entry, 60, {}, snow);
     const auto partial = Ride(entry, 120, {0.f, 0.f, 0.f, 0.4f}, snow);
     Require(partial.skid > 0.3f && partial.speed < entry.speed, "Moderate brake missed tail shear");
+    const auto forwardBrake = Ride(entry, 12, {0.f, -1.f, 0.f, 0.01f}, snow);
+    Require(forwardBrake.trim < 0.f && forwardBrake.hipSetback == 0.f,
+            "Light brake overrode forward pressure");
     const auto skid = Ride(entry, 60, Aft, snow);
     Require(skid.hipSetback > 0.2f && skid.skid > 0.5f && skid.speed < coast.speed - 1.f,
             "Deep aft stance failed to scrub speed");
