@@ -54,13 +54,13 @@ private:
     void Step(const JapowSim::SkiInput& Input);
     void UpdatePose(float DeltaSeconds);
     void ReturnToTop();
+    void ResetView();
     void HandleKeys(APlayerController& Player);
     JapowSim::SkiInput Controls(APlayerController& Player) const;
     void WriteState() const;
     float& Parameter(int Index);
     FString SettingsText();
 
-    bool bMoving = false;
     bool bDebug = false;
     bool bWet = false;
     int Selected = 0;

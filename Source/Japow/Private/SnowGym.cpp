@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "LineCheck.h"
 
 namespace
 {
@@ -51,7 +52,7 @@ void ASnowSkier::BeginPlay()
 {
     Super::BeginPlay();
     Course = GetWorld()->SpawnActor<ASnowCourse>(FVector::ZeroVector, FRotator(-24, 0, 0));
-    Rig->Build();
+    Rig->Build(Course->Snow().HasPillows());
 #if !UE_BUILD_SHIPPING
     float TimeScale = 1;
     if (FParse::Value(FCommandLine::Get(), TEXT("SkiSpeed="), TimeScale))
@@ -66,6 +67,7 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 {
     Run.Advance(PhysicsStep, Input, Course->Snow());
     const auto& Motion = Run.motion;
+    Course->AdvanceSpray(Motion, PhysicsStep);
     if (Run.enteredTrack)
     {
         UE_LOG(LogTemp, Display, TEXT("JAPOW existing track ahead at %.2f m"), Motion.x);
@@ -83,10 +85,6 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
             Course->MarkTrack(FVector2D(Motion.x + Ski.offsetX, Motion.y + Ski.offsetY));
         }
     }
-    if (Motion.x >= 398.f)
-    {
-        bMoving = false;
-    }
 }
 
 void ASnowSkier::UpdatePose(float DeltaSeconds)
@@ -99,12 +97,21 @@ void ASnowSkier::UpdatePose(float DeltaSeconds)
 
     FollowYaw = FMath::FInterpTo(FollowYaw, Motion.heading * 0.46f, DeltaSeconds, 4.f);
     const FVector Aim(FMath::Cos(FollowYaw), FMath::Sin(FollowYaw), 0);
-    const FVector Desired = Course->WorldPoint(Pivot - Aim * 5.6 + FVector(0, 0, 2.7));
+    const bool bCrowns = Course->Snow().HasPillows();
+    // Follow the skier through the hollow instead of dipping to the bed below an airborne ski.
+    const FVector Side(-Aim.Y, Aim.X, 0.);
+    const FVector Focus(Motion.x, Motion.y, Motion.hipHeight + 0.30);
+    const FVector Desired = bCrowns
+        ? Course->WorldPoint(Focus - Aim * 5.05 + Side * 1.52 + FVector(0, 0, 2.04))
+        : Course->WorldPoint(Pivot - Aim * 5.6 + FVector(0, 0, 2.7));
     const FVector Eye = DeltaSeconds > 0 ? FMath::VInterpTo(Camera->GetComponentLocation(), Desired,
                                                           DeltaSeconds, 12.f) : Desired;
-    const FVector Target = Course->WorldPoint(Pivot + Aim * 1.5 + FVector(0, 0, 0.94));
+    const FVector Target = bCrowns
+        ? Course->WorldPoint(Focus + Aim * 1.58 + Side * 0.22 - FVector(0, 0, 0.16))
+        : Course->WorldPoint(Pivot + Aim * 1.5 + FVector(0, 0, 0.94));
     Camera->SetWorldLocationAndRotation(Eye, (Target - Eye).Rotation());
-    Camera->SetFieldOfView(68.f + FMath::Min(Motion.speed * 0.45f, 10.f));
+    Camera->SetFieldOfView((bCrowns ? 63.f : 68.f) + FMath::Min(Motion.speed * 0.45f, 10.f));
+    Course->DrawSpray(Camera->GetRightVector(), Camera->GetUpVector(), Eye);
 }
 
 JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
@@ -117,13 +124,15 @@ JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
     };
     const float Steer = Axis(EKeys::Gamepad_LeftX, EKeys::A, EKeys::D);
     const float Aft = -Axis(EKeys::Gamepad_LeftY, EKeys::S, EKeys::W);
-    const float Trigger = Player.GetInputAnalogKeyState(Steer < 0 ? EKeys::Gamepad_LeftTriggerAxis :
-                                                                  EKeys::Gamepad_RightTriggerAxis);
+    const float Left = Player.GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+    const float Right = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
+    const float Trigger = Steer < 0 ? Left : Right;
+    const float Flex = Player.IsInputKeyDown(EKeys::LeftControl) ? 1.f : FMath::Min(Left, Right);
     const float Sweep = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
     const float Brake = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
     const float Drift = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
     return {Steer, Aft, Player.IsInputKeyDown(EKeys::LeftShift) ? 1.f : Trigger,
-            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f), Drift};
+            Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : FMath::Clamp((Brake - 0.12f) / 0.88f, 0.f, 1.f), Drift, Flex};
 }
 
 float& ASnowSkier::Parameter(int Index)
@@ -151,19 +160,15 @@ FString ASnowSkier::SettingsText()
 
 void ASnowSkier::ReturnToTop()
 {
-    float Values[SettingCount];
-    for (int I = 0; I < SettingCount; ++I)
-    {
-        Values[I] = Parameter(I);
-    }
     Run.Begin(Course->Snow());
-    for (int I = 0; I < SettingCount; ++I)
-    {
-        Parameter(I) = Values[I];
-    }
+    ResetView();
+}
+
+void ASnowSkier::ResetView()
+{
+    Course->ClearSpray();
     FollowYaw = 0;
     Accumulator = 0;
-    bMoving = false;
     UpdatePose(0);
 }
 
@@ -183,15 +188,26 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
     {
         ReturnToTop();
     }
+    if (!bDebug && Course->Snow().HasPillows() && Pressed(EKeys::F, EKeys::Gamepad_FaceButton_Right))
+    {
+        Course->ResetSnow(bWet, DepthScale);
+        ReturnToTop();
+    }
     if (Pressed(EKeys::P, EKeys::Gamepad_FaceButton_Left))
     {
         bWet = !bWet;
         Course->ResetSnow(bWet, DepthScale);
         ReturnToTop();
     }
-    if (Pressed(EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom) && Run.motion.x < 398.f)
+    if (Pressed(EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom) ||
+        (!Run.moving && Player.WasInputKeyJustPressed(EKeys::LeftMouseButton)))
     {
-        bMoving = !bMoving;
+        const bool bRetry = Run.AtEnd();
+        Run.ToggleMovement(Course->Snow());
+        if (bRetry)
+        {
+            ResetView();
+        }
     }
     if (!bDebug)
     {
@@ -240,12 +256,16 @@ void ASnowSkier::Tick(float DeltaSeconds)
     {
         return;
     }
+#if !UE_BUILD_SHIPPING
+    static FLineCheck Check;
+    Check.Tick(*Player, Run);
+#endif
     HandleKeys(*Player);
-    if (bMoving)
+    if (Run.moving)
     {
         const auto Input = Controls(*Player);
         Accumulator += FMath::Min(DeltaSeconds, 0.125f);
-        while (Accumulator >= PhysicsStep && bMoving)
+        while (Accumulator >= PhysicsStep && Run.moving)
         {
             Step(Input);
             Accumulator -= PhysicsStep;
@@ -278,11 +298,11 @@ void ASnowSkier::WriteState() const
         TEXT("{\"mode\":\"ski\",\"trick\":null,\"trickId\":null,\"x\":%.3f,\"y\":%.3f,")
         TEXT("\"speed\":%.3f,\"heading\":%.3f,\"depth\":%.3f,\"pitch\":%.3f,")
         TEXT("\"leftSink\":%.3f,\"rightSink\":%.3f,\"density\":%.2f,\"water\":%.3f,")
-        TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d,")
+        TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d,\"flexion\":%.4f,")
         TEXT("\"left\":%s,\"right\":%s,\"hipHeight\":%.4f,\"poleSide\":%d,\"poleForce\":%.2f,\"plants\":%d}"),
         Motion.x, Motion.y, Motion.speed, Motion.heading, Snow.depth, Motion.pitch,
         Motion.leftSink, Motion.rightSink, Snow.density, Snow.water,
-        bMoving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Run.crossings,
+        Run.moving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Run.crossings, Motion.flexion,
         *SkiState(Motion.skis[0]), *SkiState(Motion.skis[1]), Motion.hipHeight,
         Motion.pole.side, Motion.pole.support, Run.plants);
     FFileHelper::SaveStringToFile(State, *(FPaths::ProjectSavedDir() / TEXT("SkiState.json")),
@@ -293,7 +313,52 @@ void ASnowGymHUD::DrawHUD()
 {
     Super::DrawHUD();
     ASnowSkier* Skier = Cast<ASnowSkier>(GetOwningPawn());
-    if (!Skier || !Skier->bDebug || !Skier->Course)
+    if (!Skier || !Skier->Course || !Canvas)
+    {
+        return;
+    }
+    const auto& Line = Skier->Run;
+    if (!Line.moving && !Skier->bDebug)
+    {
+        const bool bCrowns = Skier->Course->Snow().HasPillows();
+        const bool bAtEnd = Line.AtEnd();
+        const bool bStart = Line.motion.x <= 4.f;
+        FString Title = bCrowns ? TEXT("Three Crowns") : TEXT("Snow Gym");
+        FString Cue = bCrowns ? TEXT("Tuck with both triggers or Ctrl") : TEXT("Steer with the left stick or A / D");
+        FString Detail = bCrowns ? TEXT("Release on impact to fly farther") : TEXT("Pull back or hold Space to skid");
+        if (bAtEnd)
+        {
+            Title = TEXT("Run complete");
+            if (Line.touchedFirst && Line.touchedLast)
+            {
+                Title = Line.touchedMiddle ? TEXT("All three linked") : TEXT("Middle cleared");
+            }
+            Cue = Line.touchedMiddle ? TEXT("Try releasing at first contact") : TEXT("Stay tucked for a lower line");
+            Detail = bCrowns ? TEXT("Fresh snow    B / Circle / F") : TEXT("Switch snow    X / Square / P");
+        }
+        const FString Action = bAtEnd ? TEXT("Ride again") : bStart ? TEXT("Drop in") : TEXT("Resume");
+        const float Unit = FMath::Min(Canvas->SizeX / 1280.f, Canvas->SizeY / 720.f);
+        const float Left = Canvas->SizeX - 462.f * Unit;
+        const float Top = Canvas->SizeY - 277.f * Unit;
+        const FLinearColor Vermilion(0.8f,0.024f,0.009f);
+        DrawRect(FLinearColor(0.009f,0.006f,0.018f,0.90f), Left, Top, 405 * Unit, 232 * Unit);
+        DrawRect(Vermilion, Left, Top, 7 * Unit, 232 * Unit);
+        auto Row = [&](const FString& Message, float Offset, float Size, FLinearColor Color)
+        {
+            UFont* Font = GEngine->GetMediumFont();
+            float Width, Height;
+            GetTextSize(Message, Width, Height, Font);
+            const float Scale = Unit * FMath::Min(Size, 346.f / FMath::Max(1.f, Width));
+            DrawText(Message, Color, Left + 28 * Unit, Top + Unit * Offset, Font, Scale);
+        };
+        Row(TEXT("J A P O W"), 14, 1.1f, FLinearColor(1.f,0.26f,0.13f));
+        Row(Title, 39, 2.55f, FLinearColor::White);
+        Row(Cue, 93, 1.34f, FLinearColor::White);
+        Row(Detail, 121, 1.34f, FLinearColor(0.80f,0.74f,0.82f));
+        DrawRect(Vermilion, Left + 19 * Unit, Top + 164 * Unit, 366 * Unit, 47 * Unit);
+        Row(Action + TEXT("     A / Cross / Enter / click"), 175, 1.4f, FLinearColor::White);
+    }
+    if (!Skier->bDebug)
     {
         return;
     }
