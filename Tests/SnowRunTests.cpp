@@ -131,6 +131,39 @@ void CheckRepeatedCarves(float direction, bool feather)
     }
 }
 
+void CheckRetry(bool wet)
+{
+    SnowField field;
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    run.motion.lateralDrag = 1.2f;
+    run.ToggleMovement(field);
+    for (int tick = 0; tick < 120 * 90 && run.moving; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    Require(run.AtEnd() && !run.moving && run.motion.speed == 0.f, "Run failed to stop at the bottom");
+    const float groove = field.Sample(20.f, 0.2f).compaction;
+    Require(groove > 0.f, "Missing first track");
+    run.ToggleMovement(field);
+    Require(run.moving && !run.AtEnd() && run.motion.x == 4.f, "One press did not retry");
+    Require(run.motion.lateralDrag == 1.2f && field.Sample(20.f, 0.2f).compaction == groove,
+            "Retry lost tuning or tracks");
+    for (int tick = 0; tick < 240 && run.moving; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    Require(run.moving && run.motion.x > 4.f && run.motion.speed > 0.f, "Retry stalled");
+    const float x = run.motion.x;
+    run.ToggleMovement(field);
+    Require(!run.moving && run.motion.x == x, "Pause reset the skier");
+    run.ToggleMovement(field);
+    Require(run.moving && run.motion.x == x, "Resume reset the skier");
+    run.Begin(field);
+    Require(!run.moving && run.motion.x == 4.f, "Manual return should wait at the top");
+}
+
 void CheckWallAndIdle(float side)
 {
     SnowField field;
@@ -178,5 +211,6 @@ int main()
         CheckLinkedTurns(wet, 1.f);
         CheckLinkedTurns(wet, -1.f);
         CheckRelease(wet);
+        CheckRetry(wet);
     }
 }

@@ -27,12 +27,28 @@ SkiProfile Profile(const SnowField& field, const SkiMotion& motion, const SkiBla
 
 void SnowRun::Begin(const SnowField& field)
 {
-    *this = SnowRun{};
+    // Keep the player's tuning when returning to the same snow.
+    SnowRun fresh;
+    fresh.motion.planingLift = motion.planingLift;
+    fresh.motion.sinkDamping = motion.sinkDamping;
+    fresh.motion.lateralDrag = motion.lateralDrag;
+    fresh.motion.turnRebound = motion.turnRebound;
+    fresh.motion.tipDiveThreshold = motion.tipDiveThreshold;
+    *this = fresh;
     for (auto& ski : motion.skis)
     {
         ski.height = field.Sample(motion.x, motion.y + ski.offsetY).surface;
     }
     motion.hipHeight += 0.5f * (motion.skis[0].height + motion.skis[1].height);
+}
+
+void SnowRun::ToggleMovement(const SnowField& field)
+{
+    if (AtEnd())
+    {
+        Begin(field);
+    }
+    moving = !moving;
 }
 
 void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
@@ -137,6 +153,10 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     const SkiMotion previous = motion;
     AdvancePole(dt, input, field);
     motion.StepProfiles(dt, input, snow);
+    if (AtEnd())
+    {
+        moving = false;
+    }
     for (int side = 0; side < 2; ++side)
     {
         const auto& ski = motion.skis[side];

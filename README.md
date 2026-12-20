@@ -18,7 +18,7 @@ $ue = "$env:USERPROFILE\Epic Games\UE_5.9\Engine"
 
 Press **Enter / A** to start or pause. Steer with **A/D** or the left stick. Move pressure forward or back with **W/S** or the same stick. Hold **Shift** or squeeze the inside trigger to tighten the carve. Use **Space** or deflect the right stick sideways or down to brake.
 
-Turn right, link left across the centre and press **R / Y** to return to the top. Start a straight run to cross your first line. **P / X** switches between cold and wet snow and clears tracks. For half speed, launch with `-SkiSpeed=0.5`.
+At the bottom, press **Enter / A / Cross** once to ski again. Clicking while stopped at a prompt also starts or resumes skiing. **R / Y / Triangle** returns you to the top and waits. Your tracks stay in place so you can cross your first line. **P / X** switches between cold and wet snow and clears tracks. For half speed, launch with `-SkiSpeed=0.5`.
 
 ### What to feel in a turn
 

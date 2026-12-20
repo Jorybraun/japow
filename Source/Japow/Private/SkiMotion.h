@@ -12,6 +12,7 @@ struct SkiContact
 };
 
 constexpr float ContactArm = 0.72f;
+constexpr float CourseEnd = 398.f;
 
 struct SkiProfile
 {

@@ -222,7 +222,7 @@ void SkiMotion::Step(float dt, const SkiInput& input, const SkiContact& left, co
 void SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2])
 {
     hitBoundary = false;
-    if (x >= 398.f || dt <= 0.f)
+    if (x >= CourseEnd || dt <= 0.f)
     {
         return;
     }
@@ -301,9 +301,9 @@ void SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfile (
             ski.offsetY = i == 0 ? -0.20f : 0.20f;
         }
     }
-    if (x >= 398.f)
+    if (x >= CourseEnd)
     {
-        x = 398.f;
+        x = CourseEnd;
         speed = 0.f;
     }
 }

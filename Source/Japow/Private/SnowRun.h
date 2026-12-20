@@ -9,6 +9,7 @@ namespace JapowSim
 struct SnowRun
 {
     SkiMotion motion;
+    bool moving = false;
     int crossings = 0;
     int plants = 0;
     bool plantedThisStep = false;
@@ -16,6 +17,8 @@ struct SnowRun
     bool enteredTrack = false;
 
     void Begin(const SnowField& field);
+    bool AtEnd() const { return motion.x >= CourseEnd; }
+    void ToggleMovement(const SnowField& field);
     void Advance(float dt, const SkiInput& input, SnowField& field);
 
 private:
