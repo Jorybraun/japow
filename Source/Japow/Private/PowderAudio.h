@@ -17,7 +17,7 @@ public:
 
     // Game thread: advance after each physics step, then refill once per frame,
     // including paused frames. The audio thread only reads queued PCM.
-    void Advance(const JapowSim::SkiMotion& Motion, float StepSeconds);
+    void Advance(const JapowSim::SkiMotion& Motion, const JapowSim::SnowField& Snow, float StepSeconds);
     void UpdatePlayback(bool bMoving);
 
 private:

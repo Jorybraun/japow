@@ -5,6 +5,7 @@
 namespace JapowSim
 {
 struct SkiMotion;
+class SnowField;
 
 // Single producer. Collect contacts at physics rate and render on the same thread.
 class PowderAudioSynth
@@ -15,7 +16,7 @@ public:
     static constexpr int BlockFrames = SampleRate / 100;
     using Block = std::int16_t[BlockFrames * Channels];
 
-    void Advance(const SkiMotion& motion, float stepSeconds);
+    void Advance(const SkiMotion& motion, const SnowField& snow, float stepSeconds);
     void Render(Block& stereo);
 
 private:

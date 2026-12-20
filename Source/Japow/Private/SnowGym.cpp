@@ -84,7 +84,7 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 {
     Run.Advance(PhysicsStep, Input, Course->Snow());
     const auto& Motion = Run.motion;
-    SkiAudio->Advance(Motion, PhysicsStep);
+    SkiAudio->Advance(Motion, Course->Snow(), PhysicsStep);
     Style.Step(PhysicsStep, Motion, AirInput);
     Course->AdvanceSpray(Motion, PhysicsStep);
     if (Run.enteredTrack)

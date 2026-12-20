@@ -8,9 +8,9 @@ UPowderAudio::UPowderAudio(const FObjectInitializer& ObjectInitializer)
     bAllowSpatialization = false;
 }
 
-void UPowderAudio::Advance(const JapowSim::SkiMotion& Motion, float StepSeconds)
+void UPowderAudio::Advance(const JapowSim::SkiMotion& Motion, const JapowSim::SnowField& Snow, float StepSeconds)
 {
-    Synth.Advance(Motion, StepSeconds);
+    Synth.Advance(Motion, Snow, StepSeconds);
 }
 
 void UPowderAudio::UpdatePlayback(bool bMoving)

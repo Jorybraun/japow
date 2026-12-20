@@ -1,5 +1,6 @@
 #include "PowderAudioSynth.h"
 #include "SkiMotion.h"
+#include "SnowField.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +15,7 @@ float AudioLevel(float value)
 }
 }
 
-void PowderAudioSynth::Advance(const SkiMotion& motion, float stepSeconds)
+void PowderAudioSynth::Advance(const SkiMotion& motion, const SnowField& snow, float stepSeconds)
 {
     const float speed = AudioLevel(motion.speed / 20.f);
     windTarget = 0.32f * speed;
@@ -35,8 +36,13 @@ void PowderAudioSynth::Advance(const SkiMotion& motion, float stepSeconds)
         const float sink = AudioLevel(ski.sink / 0.45f);
         const float edge = AudioLevel(std::abs(ski.edge) / 0.8f);
         const float slip = AudioLevel(std::abs(ski.slip) / 0.45f);
-        voice.washTarget = contact * (0.12f + 0.16f * sink + 0.19f * power);
-        voice.hissTarget = contact * (1.f - 0.85f * sink)
+        const auto surface = snow.Sample(motion.x + ski.offsetX, motion.y + ski.offsetY);
+        // Denser snow adds weight to the wash. Free water damps the
+        // bright edge noise independently of packing or ski load.
+        const float dense = AudioLevel((surface.density - 40.f) / 200.f);
+        const float wet = AudioLevel(surface.water / 0.04f);
+        voice.washTarget = contact * (1.f + 0.35f * dense) * (0.12f + 0.16f * sink + 0.19f * power);
+        voice.hissTarget = contact * (1.f - 0.65f * wet) * (1.f - 0.85f * sink)
                          * (0.03f + 0.10f * edge + 0.25f * slip + 0.10f * power);
 
         // Retain short contacts even when several physics steps precede a refill.
