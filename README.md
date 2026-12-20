@@ -22,6 +22,8 @@ Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad 
 
 The Blender scene in `Tools/HokkaidoExplore.blend` supplies the large-scale relief. Edit vertices along the 24° slope normal, preserving the grid. Run `blender -b Tools/HokkaidoExplore.blend --python Tools/build_hokkaido_world.py -- --export` to refresh the signed centimetre grid. The snowfield adds smaller lips, wind rolls and moguls at half-metre spacing.
 
+On a jump, release the triggers after takeoff and squeeze again to reach for the same-side ski. Q and E also reach left and right. Sweep the right stick sideways for a shifty. The skier draws the legs back into line for touchdown.
+
 ### Build from source
 
 The first playable uses Unreal Engine 5.9, Visual Studio 2022 C++ Build Tools, Windows SDK 26100 and the .NET Framework 4.8 SDK. Run these commands in PowerShell from the repository root. Set `$ue` to the local engine installation.

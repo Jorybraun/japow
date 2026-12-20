@@ -328,13 +328,17 @@ void ASnowSkier::WriteState() const
             TEXT("\"tipClearance\":%.5f,\"bootSink\":%.5f,\"tailSink\":%.5f,\"drag\":%.2f}"),
             Ski.yaw, Ski.edge, Ski.slip, Ski.load, Ski.grip, Ski.tipClearance, Ski.sink, Ski.tailSink, Ski.drag);
     };
+    const bool bSafety = Style.airborne && FMath::Max(Style.grab[0], Style.grab[1]) > 0.75f;
+    const bool bShifty = Style.airborne && FMath::Abs(Style.skiYaw) > 0.4f;
+    const TCHAR* Trick = bSafety ? TEXT("\"Safety\"") : bShifty ? TEXT("\"Shifty\"") : TEXT("null");
+    const TCHAR* TrickId = bSafety ? TEXT("\"safety\"") : bShifty ? TEXT("\"shifty\"") : TEXT("null");
     const FString State = FString::Printf(
-        TEXT("{\"mode\":\"ski\",\"trick\":null,\"trickId\":null,\"x\":%.3f,\"y\":%.3f,")
+        TEXT("{\"mode\":\"ski\",\"trick\":%s,\"trickId\":%s,\"x\":%.3f,\"y\":%.3f,")
         TEXT("\"speed\":%.3f,\"heading\":%.3f,\"depth\":%.3f,\"pitch\":%.3f,")
         TEXT("\"leftSink\":%.3f,\"rightSink\":%.3f,\"density\":%.2f,\"water\":%.3f,")
         TEXT("\"moving\":%s,\"wet\":%s,\"trackEncounters\":%d,\"flexion\":%.4f,")
         TEXT("\"left\":%s,\"right\":%s,\"hipHeight\":%.4f,\"poleSide\":%d,\"poleForce\":%.2f,\"plants\":%d}"),
-        Motion.x, Motion.y, Motion.speed, Motion.heading, Snow.depth, Motion.pitch,
+        Trick, TrickId, Motion.x, Motion.y, Motion.speed, Motion.heading, Snow.depth, Motion.pitch,
         Motion.leftSink, Motion.rightSink, Snow.density, Snow.water,
         Run.moving ? TEXT("true") : TEXT("false"), bWet ? TEXT("true") : TEXT("false"), Run.crossings, Motion.flexion,
         *SkiState(Motion.skis[0]), *SkiState(Motion.skis[1]), Motion.hipHeight,

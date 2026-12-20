@@ -11,6 +11,8 @@ class FLineCheck
 {
     int32 Frame = -45;
     int32 FinishFrame = 0;
+    int32 StillFrame = -1;
+    int32 Drop = 0;
     bool bClear = false;
     bool bCapture = false;
     bool bEnabled = false;
@@ -25,6 +27,11 @@ public:
             bEnabled = Route == TEXT("Clear") || Route == TEXT("Touch");
             bClear = Route == TEXT("Clear");
             bCapture = FParse::Param(Args, TEXT("LineFrames"));
+            FParse::Value(Args, TEXT("LineStill="), StillFrame);
+            if (FParse::Param(Args, TEXT("Mountain")))
+            {
+                FParse::Value(Args, TEXT("LineDrop="), Drop);
+            }
         }
     }
 
@@ -56,6 +63,10 @@ public:
         {
             Player.InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Axis, Value, 1));
         };
+        for (int32 I = 0; I < FMath::Clamp(Drop, 0, 4); ++I)
+        {
+            Press(EKeys::Gamepad_DPad_Right, -18 + I * 3);
+        }
         Press(EKeys::Gamepad_FaceButton_Bottom, 0);
         if (FinishFrame)
         {
@@ -77,7 +88,7 @@ public:
             T, Run.moving, M.x, M.y, M.speed, M.heading, M.flexion, M.hipSetback, M.edgeCatch,
             M.skis[0].load, M.skis[1].load, M.skis[0].tailLoad, M.skis[1].tailLoad,
             M.skis[0].sink, M.skis[1].sink, Run.plants, M.pole.planted, Run.touchedFirst, Run.touchedMiddle, Run.touchedLast);
-        if (bCapture)
+        if (bCapture || (StillFrame >= 0 && T == StillFrame))
         {
             const FString File = FPaths::ProjectSavedDir() / FString::Printf(TEXT("Line%04d.png"), T + 20);
             FScreenshotRequest::RequestScreenshot(File, false, false);
