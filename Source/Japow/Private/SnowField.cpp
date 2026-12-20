@@ -31,6 +31,16 @@ float Ramp(float t)
     t = std::clamp(t, 0.f, 1.f);
     return t * t * (3.f - 2.f * t);
 }
+
+// A diagonal roller with zero height, slope and curvature at both joins.
+// For height 2.25 m, peak |gradient| < 0.173 and |curvature| <=
+// 6 * 2.25 * (1 + 0.5^2) / 25^2 = 0.027/m in any travel direction.
+float TurnProfile(float x, float y)
+{
+    const float t = (x + 0.5f * y - 42.5f) / 25.f;
+    const float envelope = (std::max)(0.f, 1.f - t * t);
+    return envelope * envelope * envelope;
+}
 }
 
 SnowField::SnowField()
@@ -51,17 +61,19 @@ void SnowField::Reset(bool wet, float depthScale)
     for (int ix = 0; ix <= EndX; ix += CoarseStep)
     {
         const float x = static_cast<float>(ix) / PerMetre;
+        const float backSlope = Ramp((x - 80.f) / 10.f);
         for (int iy = 0; iy <= EndY; iy += CoarseStep)
         {
             const float y = static_cast<float>(iy - EndY / 2) / PerMetre;
-            const float offLane = Ramp((std::abs(y) - 1.5f) / 5.f);
+            const float offLane = backSlope * Ramp((std::abs(y) - 1.5f) / 5.f);
             const float roller = std::sin(0.21f * x + 0.13f * y);
             const float bump = std::sin(0.82f * x - 0.48f * y) * std::cos(0.64f * y);
             const float drift = std::sin(0.31f * x + 0.54f * y);
-            const float rib = Ramp((std::abs(y) - 10.f) / 3.f)
+            const float rib = backSlope * Ramp((std::abs(y) - 10.f) / 3.f)
                             * Ramp((std::cos(0.34f * x - 0.22f * y) - 0.5f) * 2.f);
             const float surface = offLane * (0.47f * roller + 0.12f * bump) + 0.16f * rib;
-            const float cover = 1.2f + offLane * 0.28f * drift;
+            const float pocket = TurnProfile(x, y) * std::sin(0.20f * (x - 42.5f) + 0.6f * y);
+            const float cover = 1.2f + offLane * 0.28f * drift + 0.27f * pocket;
             const float depth = depthScale * std::lerp(cover, 0.08f, rib);
 
             // Snow Gate tuning. Wet snow starts as a settled layer with 4%
@@ -128,20 +140,36 @@ SnowField::Column& SnowField::Edit(int ix, int iy)
 
 SnowSample SnowField::Sample(float x, float y) const
 {
+    return SampleAt(x, y, true);
+}
+
+SnowSample SnowField::Undisturbed(float x, float y) const
+{
+    return SampleAt(x, y, false);
+}
+
+SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
+{
     using namespace SnowGrid;
     if (!std::isfinite(x) || !std::isfinite(y))
     {
         return {};
     }
-    const float gx = std::clamp(x, 0.f, 400.f) * PerMetre;
-    const float gy = std::clamp(y, -15.f, 15.f) * PerMetre + EndY / 2;
+    x = std::clamp(x, 0.f, 400.f);
+    y = std::clamp(y, -15.f, 15.f);
+    const float gx = x * PerMetre;
+    const float gy = y * PerMetre + EndY / 2;
     const int ix = (std::min)(static_cast<int>(gx), EndX - 1);
     const int iy = (std::min)(static_cast<int>(gy), EndY - 1);
     const float tx = gx - static_cast<float>(ix);
     const float ty = gy - static_cast<float>(iy);
     const auto& tile = tiles[TileIndex(ix, iy)];
     Column column;
-    if (TileIndex(ix, iy) == TileIndex(ix + 1, iy + 1))
+    if (!includeEdits)
+    {
+        column = Fresh(gx, gy);
+    }
+    else if (TileIndex(ix, iy) == TileIndex(ix + 1, iy + 1))
     {
         column = tile.empty() ? Fresh(gx, gy)
                               : Interpolate(tile.data() + LocalIndex(ix, iy), TileSize, tx, ty);
@@ -152,6 +180,9 @@ SnowSample SnowField::Sample(float x, float y) const
                                   Read(ix + 1, iy), Read(ix + 1, iy + 1)};
         column = Interpolate(corners, 2, tx, ty);
     }
+    // Keep the roller analytic so coarse grid boundaries and newly allocated
+    // tiles cannot introduce steps in slope or spikes in normal acceleration.
+    column.surface += 2.25f * TurnProfile(x, y);
     // Interpolate conserved quantities before recovering the intensive ones.
     const float invDepth = column.depth > 0.f ? 1.f / column.depth : 0.f;
     return {column.surface, column.depth, column.mass * invDepth,
@@ -159,6 +190,16 @@ SnowSample SnowField::Sample(float x, float y) const
 }
 
 void SnowField::Stamp(float x, float y, float heading, float penetration)
+{
+    Deform(x, y, heading, penetration, false);
+}
+
+void SnowField::Puncture(float x, float y, float penetration)
+{
+    Deform(x, y, 0.f, penetration, true);
+}
+
+void SnowField::Deform(float x, float y, float heading, float penetration, bool pole)
 {
     using namespace SnowGrid;
     if (!(x >= 0.f && x <= 400.f && y >= -15.f && y <= 15.f && penetration > 0.f)
@@ -192,7 +233,7 @@ void SnowField::Stamp(float x, float y, float heading, float penetration)
     const float gy = y * PerMetre + EndY / 2;
     const float forwardX = std::cos(heading);
     const float forwardY = std::sin(heading);
-    const float bankWidth = wetLayer ? 0.10f : 0.14f;
+    const float bankWidth = pole ? 0.06f : (wetLayer ? 0.10f : 0.14f);
     const int centerX = static_cast<int>(gx + 0.5f);
     const int centerY = static_cast<int>(gy + 0.5f);
     for (int ix = centerX - Radius; ix <= centerX + Radius; ++ix)
@@ -201,8 +242,11 @@ void SnowField::Stamp(float x, float y, float heading, float penetration)
         {
             const float dx = (static_cast<float>(ix) - gx) / PerMetre;
             const float dy = (static_cast<float>(iy) - gy) / PerMetre;
-            const float along = std::abs(dx * forwardX + dy * forwardY);
-            const float across = std::abs(dy * forwardX - dx * forwardY);
+            // For the basket use the same 8 cm shoulder radially, with
+            // a 6 cm rim. The nearest mesh vertex is at most 3.54 cm away.
+            const float along = pole ? 0.f : std::abs(dx * forwardX + dy * forwardY);
+            const float across = pole ? std::sqrt(dx * dx + dy * dy)
+                                      : std::abs(dy * forwardX - dx * forwardY);
             if (along >= 2.f * Step || across >= Shoulder + bankWidth)
             {
                 continue;
@@ -241,7 +285,8 @@ void SnowField::Stamp(float x, float y, float heading, float penetration)
     // Tuning assumptions for this one-layer model. The residual cut splits
     // into expelled air (no mass loss) and snow moved sideways at bulk density.
     // At a closed corner without bank recipients, only compress in place.
-    const float coverage = (2.f * HalfWidth * Step * PerMetre * PerMetre) / footprint;
+    // A pole is a single contact. Only the swept ski needs overlap correction.
+    const float coverage = pole ? 1.f : (2.f * HalfWidth * Step * PerMetre * PerMetre) / footprint;
     const float residual = wetLayer ? 0.60f : 0.85f;
     const float strainLimit = wetLayer ? 0.45f : 0.80f;
     const float displaced = bankArea > 0.f ? (wetLayer ? 0.50f : 0.28f) : 0.f;
