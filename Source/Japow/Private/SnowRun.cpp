@@ -29,7 +29,9 @@ void SnowRun::Begin(const SnowField& field)
 {
     // Keep the player's tuning when returning to the same snow.
     SnowRun fresh;
-    fresh.finish = field.HasPillows() ? CrownFinish : CourseEnd;
+    // Leave room beyond the boots for both skis and the pole basket.
+    fresh.bounds.finish = field.HasPillows() ? CrownFinish : float(field.Length() - 2);
+    fresh.bounds.side = float(field.HalfWidth() - 1);
     fresh.motion.planingLift = motion.planingLift;
     fresh.motion.sinkDamping = motion.sinkDamping;
     fresh.motion.lateralDrag = motion.lateralDrag;
@@ -136,7 +138,7 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     if (pole.reach >= 0.99f && releasing && swingTime >= 0.17f)
     {
         armed = false;
-        if (snow.depth < 0.06f || std::abs(pole.y) > 15.f ||
+        if (snow.depth < 0.06f || std::abs(pole.y) > field.HalfWidth() ||
             motion.skis[pole.side].load <= 0.f || motion.hipHeight - snow.surface > 0.93f)
         {
             return;
@@ -166,7 +168,7 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     wasTracked = tracked;
     const SkiMotion previous = motion;
     AdvancePole(dt, input, field);
-    motion.StepProfiles(dt, input, snow);
+    motion.StepProfiles(dt, input, snow, bounds);
     // A loaded ski over a crown counts even if only the tip touches.
     if (field.HasPillows())
     {
@@ -185,7 +187,7 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     }
     if (AtEnd())
     {
-        motion.x = finish;
+        motion.x = bounds.finish;
         motion.speed = 0.f;
         moving = false;
     }

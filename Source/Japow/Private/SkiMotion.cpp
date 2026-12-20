@@ -242,10 +242,10 @@ void SkiMotion::Step(float dt, const SkiInput& input, const SkiContact& left, co
     StepProfiles(dt, input, profiles);
 }
 
-void SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2])
+void SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2], SkiBounds bounds)
 {
     hitBoundary = false;
-    if (x >= CourseEnd || dt <= 0.f)
+    if (x >= bounds.finish || dt <= 0.f)
     {
         return;
     }
@@ -318,10 +318,10 @@ void SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfile (
 
     x += dt * speed * std::cos(heading);
     y += dt * speed * std::sin(heading);
-    if (std::abs(y) > 14.f)
+    if (std::abs(y) > bounds.side)
     {
         hitBoundary = true;
-        y = std::clamp(y, -14.f, 14.f);
+        y = std::clamp(y, -bounds.side, bounds.side);
         speed *= std::cos(heading);
         heading = 0.f;
         for (int i = 0; i < 2; ++i)
@@ -333,9 +333,9 @@ void SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfile (
             ski.offsetY = i == 0 ? -0.20f : 0.20f;
         }
     }
-    if (x >= CourseEnd)
+    if (x >= bounds.finish)
     {
-        x = CourseEnd;
+        x = bounds.finish;
         speed = 0.f;
     }
 }

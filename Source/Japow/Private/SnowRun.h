@@ -22,12 +22,12 @@ struct SnowRun
     bool enteredTrack = false;
 
     void Begin(const SnowField& field);
-    bool AtEnd() const { return motion.x >= finish; }
+    bool AtEnd() const { return motion.x >= bounds.finish; }
     void ToggleMovement(const SnowField& field);
     void Advance(float dt, const SkiInput& input, SnowField& field);
 
 private:
-    float finish = CourseEnd;
+    SkiBounds bounds;
     float distanceToStamp[2]{};
     bool wasTracked = false;
     bool armed = false;
