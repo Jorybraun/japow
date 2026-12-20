@@ -1,250 +1,195 @@
-# JAPOW: Spoken Recording Script
+# JAPOW: Recording Script (Teleprompter)
 
-Read it or riff from it. Lines in quotes are things to say. `[ON SCREEN: ...]` is what's on screen at that moment. Anything in *[brackets]* is for you to fill in or react to live.
+Read it line by line. **Bold words** are the anchors to land on.
 
-Platform: Windows PC / Xbox, built with Devin on a Windows VM with an NVIDIA T4 GPU and the XBOX Development plugin, played with an Xbox controller.
+- Lines in **bold** are what you say.
+- *DO:* is what you do on screen.
+- *VIEWER SEES:* is what the viewer should see.
+- Anything in *[brackets]* is for you to fill in or react to live.
 
-Pairs with the workshop guide `WORKSHOP.md` (copy-paste prompts, checkpoints) and the master prompt `PROMPT.md`.
+Platform: Windows PC / Xbox, built with Devin on a Windows VM with an NVIDIA T4 GPU and the XBOX Development plugin. One Devin session. Stacked pull requests.
 
----
-
-## 1. Hook / Cold Open
-
-[ON SCREEN: Black. Then the Hokkaido birch face-shot frame: orange shell buried in blower spray, pale birch fading into mist.]
-
-"I don't know how to build a video game."
-
-"I do know what I want one to feel like. I want to be in Japan, chest deep in powder, in an orange jacket, with birch trees disappearing into the fog, and I want it to look like an old ski film someone shot on 16mm in 1998."
-
-[ON SCREEN: Cut to the Abstract 7:24 frame: crossed-ski grab off a snow lip, Japanese village in the valley below.]
-
-"I'm inspired by Jared Palmer. A few days ago he posted that he's working on a spiritual successor to SSX and Steep, in between meetings, built with Devin on their T4 GPU machines. And I thought, yeah. I want to do that. But skiing. Japan."
-
-"And by the guy yelling at his computer while an AI tries to build his game. You know the one."
-
-"My Devin credits reset tomorrow. So tomorrow I'm building JAPOW. And we're going to use the Xbox Devin thing."
-
-[ON SCREEN: Title card mock if you have one, otherwise just the word JAPOW over the frame.]
+Pairs with the workshop guide `WORKSHOP.md` (run-of-show, setup, copy-paste prompts) and the master prompt `PROMPT.md` (see its snow-first section).
 
 ---
 
-## 2. The Vision
+## Recording setup: OBS Studio
 
-[ON SCREEN: Scroll slowly through the master prompt, stopping on "The vision".]
+OBS Studio (free) records the Mac screen, your iPhone camera and the microphone together in **one file**, so there is nothing to sync afterwards.
 
-"JAPOW is EA Skate, but on skis. In Skate, the fun is in how you move, how you set up, how you land. Not mashing buttons. I want that, in backcountry powder. And like Skate, it's on the sticks."
-
-"It's got the big-mountain scale of Steep. You pick a mountain. Niseko and Yotei, Asahidake, Rishiri, Tokachidake and Furano, Hakuba. Each one generated from what that place feels like."
-
-"And the whole point is making a ski movie. A real one. Poor Boyz, Matchstick. Not a resort game with a leaderboard. You scout a line, ski it, film it, and cut it into a segment."
-
-[ON SCREEN: The birch face-shot frame again.]
-
-"The look is old-school 8mm and 16mm. Soft glow around the bright snow, grain, a tiny bit of gate weave, vignette. Everything cold and blue-white and flat. And then one burnt-orange jacket that just pops against the birch trees."
-
-"Going for clean digital 4K is how you end up with something that looks like a tech demo. Film look is more cinematic. And since Devin's running this on a T4 GPU instead of a browser tab, it can actually do the fog, the snow particles, the tracks pressed into the snow, and a film shader on top."
-
-[ON SCREEN: The Abstract 7:24 village frame.]
-
-"This is the shot I keep coming back to. You hit a snow lip and below you there's a whole Japanese mountain village. Wooden houses, utility poles, cedar forest. I want those villages in the valley under the bowls. That's the signature."
-
-[ON SCREEN: Optional mock or sketch of the title, or just describe it.]
-
-"Opening the game, I want a sunrise film burn. Warm crimson and orange flaring across white snow, and it settles into a simple rising sun, Japan flag thing. Same burn between segment cuts."
-
-"Touring mode. You strap on skins and walk up. That's real backcountry. But nobody wants to watch themselves walk uphill for ten minutes, so there's a turbo. Fast-forward, like a time-lapse in a ski film."
-
-"And tricks. Real ones. Double corks, rodeos, mistys, switch, Japan grabs, mute, safety. Not canned animations. You wind up, pop, set the axis, grab, spot the landing."
-
-[ON SCREEN: Hold up the Xbox controller, or show the controls section of the prompt.]
-
-"Controller. Left stick is carving and weight, and walking when you're touring. Right stick is the pop, the cork, setting the axis, butters. Triggers are grabs and edge pressure. That's the starting idea. We'll see what actually feels good."
+1. Install OBS Studio on the Mac and open it. Allow screen recording, camera and microphone access when macOS asks.
+2. iPhone camera: Continuity Camera works **wirelessly** when the iPhone and Mac use the same Apple ID and both have Wi-Fi and Bluetooth on. On the iPhone, check Settings → General → AirPlay & Continuity → Continuity Camera is on. A cable is optional, only if the wireless connection drops or the iPhone doesn't show up.
+3. Put the iPhone near the Mac in landscape, locked, with the back camera facing you.
+4. **Sources** → **+** → **macOS Screen Capture** → select your display.
+5. **+** → **Video Capture Device** → select the iPhone. Make it smaller and put it in a **corner** over the screen.
+6. **+** → **Audio Input Capture** → select the microphone (for example the microphone connected through the USB-C adapter, or the iPhone microphone). Picking the iPhone as the camera does not pick its microphone, so choose the audio input separately.
+7. Record 10 seconds and play it back. Check the screen, your face and your voice.
+8. **Start Recording** for each take, **Stop Recording** while Devin is working. Files are saved in the Movies folder.
 
 ---
 
-## 3. The Method: @poteto + devinworkshop.dev
+## Chapter 1: Intro
 
-[ON SCREEN: The @poteto post you linked, then the devinworkshop.dev homepage.]
+**Hi, my name's Jory.**
 
-"Most AI-built games feel like slop for the same reason. You type 'make me a sick ski game' and you get the average of every ski game. Grey boxes, default lighting, done."
+**Today we're going to build a game with Devin.**
 
-"@poteto gave xQc a much better way to do this, and I'm following it."
+**I've never built a game before.**
 
-[ON SCREEN: The "How we work" section of the prompt.]
+**So I want to see how easy it is to build a AAA-quality game with Devin.**
 
-"Fun part first, graphics later. If skiing powder isn't fun with placeholder art, no amount of film grain saves it."
+*DO:* Look at the camera.
 
-"When the feel isn't settled, build five rough prototypes that are actually different from each other. I play them, I pick one."
-
-"A debug menu. Sliders for gravity, powder drag, float, turn speed. I tune it while I play, hit copy values, and paste the numbers back. Way better than typing 'make it feel heavier' forty times."
-
-"Use real game-dev words. Coyote time, momentum, inertia. If I know the word, I can say what I mean."
-
-"Every correction gets saved as a rule, so I never have to say it twice."
-
-"And proof. Bots play the game and try to break it. Every bug becomes a test. Nobody gets to say 'it works' without running it."
-
-[ON SCREEN: The devinworkshop lab "Build a 3D game with several Devins in parallel".]
-
-"Then there's devinworkshop.dev. There's a lab where one Devin sets up a 3D game, splits it into four systems, and starts a child Devin for each one on its own branch. Then it merges them, plays the game, and puts a recording in the pull request."
-
-"I'm borrowing that. But only where the work actually splits, like snow, touring, terrain. @poteto's warning stands: don't throw a swarm at one bug."
+*VIEWER SEES:* You in the corner, with the Mac screen behind you.
 
 ---
 
-## 4. The Setup & Model Choice
+## Chapter 2: The game
 
-[ON SCREEN: GitHub, the empty japow repo.]
+**The game is called JAPOW.**
 
-"Here's the repo. Basically empty, same idea as the workshop starters, where the repo only has skills and Devin writes everything else."
+**It's a backcountry skiing game set in Japan.**
 
-[ON SCREEN: Devin, Customize → Plugins, the XBOX Development plugin installed.]
+**Think EA Skate-style skiing, with the big-mountain scope of Steep.**
 
-"This is the Xbox Development plugin. It gives Devin skills for setting up the Xbox CLI, Visual Studio and the GDK, building, testing controller input, and cutting clips."
+**And filmed like a real ski movie, like Poor Boyz or Matchstick, with the scale of Warren Miller.**
 
-[ON SCREEN: New session composer, machine picker: Windows, NVIDIA T4 turned on.]
+**I want Japanese powder, in places like Niseko and Asahidake.**
 
-"And the machine. Windows, with the NVIDIA T4 turned on. That's the GPU Jared mentioned. 16 gigs."
+**I want it to feel calm, not like a race.**
 
-"One thing to check: Devin's docs say Windows is available on a limited basis. If it's not in your picker, that's why. *[If it isn't there, say so on camera.]*"
+**And I want it to look like an old ski film, shot on 16mm.**
 
-[ON SCREEN: Xbox controller plugged in. Computer viewer → Game controllers menu.]
+*DO:* Open the Jorybraun/japow repo on GitHub.
 
-"My controller. The Computer viewer in the session can pass my controller through to Devin's machine, so I can actually play it there."
-
-[ON SCREEN: .agents/skills/design/SKILL.md if committed, otherwise the Appendix A skill in the workshop guide.]
-
-"A skill is a short note Devin reads every session. The design skill holds the film look, so every Devin working on this, including the child sessions, is aiming at the same thing."
-
-[ON SCREEN: ski-tricks-database.json opened, scroll through a few rotations and grabs. If it isn't ready yet, say it's coming.]
-
-"This is the tricks database. Rotations and grabs, written down properly. It goes into the repo as data/tricks-db.json. That way the trick detection, the scoring and the grab hand positions come from real freeskiing, not from Devin guessing what a double cork is."
-
-[ON SCREEN: The two YouTube videos in tabs. Scrub Abstract to 7:24.]
-
-"Two reference videos. Powder Skiing in Hokkaido by Joe Dickson, and Red Bull's Abstract. Devin can't watch YouTube like we do, so it downloads them and slices moments into frames, like a contact sheet. Then it can actually look at the snow, the turns, the grabs."
-
-[ON SCREEN: The two reference frames.]
-
-"And these two frames. The birch face-shot, and the village kicker."
-
-[ON SCREEN: Devin's agent selector open in the message box.]
-
-"Model. In the Devin web app you don't pick a raw model, you pick an agent. You've got Lite, Normal, Ultra, Fusion, and a couple of Cognition's own SWE previews. What shows up depends on your plan."
-
-"Jared said he rageprompted a Diablo-like game with Devin and GPT-6.3 Astra. *[Check the picker on camera and say whether Astra shows up.]*"
-
-"I'm going with *[Fusion / Ultra / whatever you pick]*. *[If Fusion:]* It's meant to get frontier-level results for less, and I've got a lot of phases to get through. *[If Ultra:]* It's the most capable one for hard tasks, and it costs more."
-
-"I couldn't find anything saying which model the child sessions run on, so I'm not going to pretend I know."
+*VIEWER SEES:* The repo and its files.
 
 ---
 
-## 5. Hitting Go / Workshop Walkthrough
+## Chapter 3: Why I wanted to build it
 
-### Phase 0: setup
+**I'm inspired by Jared Palmer, who is building a game inspired by SSX and Steep with Devin.**
 
-[ON SCREEN: Pasting the Step 1 prompt from the workshop guide into Devin.]
+**I thought, I want to do that too.**
 
-"First prompt. I'm giving it the whole brief, but telling it: Phase 0 only, and plan first."
+**But with skiing, in Japan.**
 
-[ON SCREEN: nvidia-smi output listing the T4. Xbox CLI / Visual Studio / GDK version checks.]
+**The biggest thing for me is the snow.**
 
-"It's checking the GPU is really there, and setting up the Xbox tools."
+**Snow isn't all the same.**
 
-[ON SCREEN: Devin's engine recommendation.]
+**Some powder is light and dry, like champagne.**
 
-"Engine. I didn't lock one in. I asked it to compare Unity, Unreal, Godot and straight DirectX, and tell me which one works best with the GDK on this machine. *[React to what it recommends.]*"
+**Some is heavier and wetter.**
 
-[ON SCREEN: Devin creating skills, BIBLE.md, contact sheets. Speed up in the edit.]
+**Temperature and humidity change the snow.**
 
-"It's writing the skills, the game bible, and slicing the reference videos."
+**I want the game to feel that difference.**
 
-[ON SCREEN: A contact sheet.]
+**And I want the skier to be Devin, as a plushie.**
 
-"This is what it sees. Frame by frame. Snow, trees, the spray, how the skier lands."
+*DO:* Open `PROMPT.md` and scroll to the snow-first section. Then open `docs/snow-physics-research.md`.
 
-[ON SCREEN: Devin stopping and posting the plan.]
-
-"And it stops. It waits for me to say Approved. I like that. I get to read the plan before it builds anything."
-
-"*[React to the actual plan: what it got right, what you changed.]* Approved."
-
-### Phase 1: five prototypes
-
-[ON SCREEN: The Step 2 prompt, then Devin working.]
-
-"Now the fun part. Five ski-feel and controller prototypes, placeholder art. Plus the debug menu."
-
-[ON SCREEN: The game running in the Computer viewer. You playing prototype 1 with the controller, then 2, and so on.]
-
-"Here's the build, running on Devin's Windows machine. I'm playing it with my controller from inside the session."
-
-"One... *[say what it feels like]*"
-
-"Two... *[say what it feels like]*"
-
-"*[Keep going through 3, 4, 5. React honestly, including if some are bad.]*"
-
-[ON SCREEN: The comparison table Devin sent.]
-
-"It gives me a table: what's different, what to try, what to feel for. I'm picking *[number]*, because *[reason]*."
-
-### Tuning and corrections
-
-[ON SCREEN: Debug menu open, moving sliders, clicking copy values.]
-
-"Debug menu. I'm turning *[slider]* up because *[reason]*. Copy values."
-
-[ON SCREEN: Pasting values and corrections into chat. Later, BIBLE.md rules section.]
-
-"I paste the numbers back with my corrections. And look, it wrote them into the bible as rules. Next time I don't have to repeat myself."
-
-### Phase 2: powder, touring, parallel Devins
-
-[ON SCREEN: The Step 4 prompt. Then the child sessions appearing in the sidebar.]
-
-"Phase 2. Powder, tracks, touring, the mountain, a first pass on the film look."
-
-"There they are. Child sessions, one per system, each on its own branch. Snow, touring, terrain, look, bots."
-
-[ON SCREEN: Click into one child session.]
-
-"Each one only touches its own files, pushes its branch, and doesn't open a pull request. The main Devin merges them."
-
-[ON SCREEN: Bot results or replay seeds, if shown.]
-
-"And bots are skiing random lines trying to break it. Falling through the snow, getting stuck. Every failure gets saved and turned into a test."
-
-[ON SCREEN: Computer viewer: powder turns, face-shot, skins, skin track, turbo, village in the valley.]
-
-"*[React to what you see.]* Skins on. Skin track. Turbo. And there's the village down there."
-
-[ON SCREEN: Screenshots next to your reference frames.]
-
-"Side by side with my references. *[Say what matches and what doesn't.]*"
-
-### Pull request and filming a segment
-
-[ON SCREEN: The GitHub PR with the gameplay recording.]
-
-"In the workshop labs, Devin plays the game itself and puts the recording in the pull request. So here's the proof. Not 'it works'. A video. And it should say whether it tested with a real controller or a fallback."
-
-"Filming a segment comes in a later phase. Camera setups, replay mode, cutting the takes, the film-burn transitions. The Xbox plugin can even cut trailer clips. *[If you get there in this recording, show it and react. If not, say it's next.]*"
+*VIEWER SEES:* The snow-first plan and the snow research.
 
 ---
 
-## 6. Outro / Teaser
+## Chapter 4: The Devin setup
 
-[ON SCREEN: BIBLE.md, decisions.tsv and the PR side by side.]
+**First, I'm setting up Devin.**
 
-"So that's the setup. Xbox plugin, T4 machine, skills, bible, references turned into frames, trick data, five prototypes, tuning, and powder and touring built in parallel."
+**I'm using the Xbox Development plugin.**
 
-"Next I'm playing it properly. Live playtest, controller in hand, saying what feels good and what doesn't. *[Add when/where if you want.]*"
+**And I'm running it on a Windows machine with an NVIDIA T4 GPU.**
 
-"And I'm writing it all up as a blog post. Where the idea came from, Jared, the prompting method, and what Devin actually built, good and bad."
+**I picked Astra.**
 
-"If you've got ski clips with good double corks or grabs, send them. More frames for it to study."
+**Just one session, because my credits are limited.**
 
-[ON SCREEN: Final shot of the game or the birch frame. Cut.]
+*DO:* Show the XBOX Development plugin. Start a new session on `Jorybraun/japow`. Choose Windows and turn on NVIDIA T4. Select Astra.
 
+*VIEWER SEES:* The Devin setup on screen.
+
+---
+
+## Chapter 5: Phase 0 prompt
+
+**I'm not asking Devin to build the whole game yet.**
+
+**First, it only makes a plan.**
+
+**It checks the GPU and recommends a game engine.**
+
+**Then it stops and waits for me.**
+
+*DO:* Paste the Phase 0 prompt and send it.
+
+*VIEWER SEES:* The prompt going to Devin, and Devin starting work.
+
+Phase 0 prompt:
+
+```
+Read PROMPT.md, docs/snow-physics-research.md, and docs/art-direction.md in Jorybraun/japow.
+
+Do Phase 0 only. Confirm the Windows NVIDIA T4 with nvidia-smi. Compare Unreal Engine 5 and Unity HDRP for snow graphics, snow physics, Xbox GDK, the T4, and running on my 16 GB MacBook. Recommend one engine.
+
+Write a short docs/plan.md for the Phase 1 Snow Gym: the SnowField, SkiSnowSolver, SnowRenderer, and SnowFX stacked PRs.
+
+Do not install an engine, create the game, start child sessions, or build prototypes. Stop and wait for my approval.
+```
+
+*DO:* Stop the recording while Devin works.
+
+---
+
+## Chapter 6: Devin's first reply
+
+**Here's what Devin came back with.**
+
+**It recommends...** *[say the engine it recommends]*
+
+**I like...** *[say what you agree with]*
+
+**I'm not sure about...** *[say what you'd question or change]*
+
+*DO:* Scroll through Devin's engine recommendation and `docs/plan.md`.
+
+*VIEWER SEES:* Devin's reply and the plan.
+
+**Before I approve it, I want to check the plan puts the snow first.**
+
+*DO:* Approve only if you're happy with the recommendation and plan.
+
+---
+
+## Chapter 7: First stacked pull request, SnowField
+
+**We're building this in small steps, called stacked pull requests.**
+
+**Each one does one job.**
+
+**The first one is the SnowField.**
+
+**It stores how deep the snow is, how dense it is, and where the skis carve tracks.**
+
+**It also tracks wetness, which is separate from density.**
+
+*DO:* Ask Devin to start only the first stacked PR, `SnowField`, after you approve the plan.
+
+Prompt to start it:
+
+```
+Approved. Start only the first stacked PR of the Phase 1 Snow Gym: SnowField.
+Build it in the same session. Don't start SkiSnowSolver, SnowRenderer or SnowFX yet, and don't start child sessions.
+Show me the SnowField debug heatmap (depth, density, liquid water, crust, deformation) and open the stacked PR. Then stop and wait for my feedback.
+```
+
+*VIEWER SEES:* The first PR and whatever it shows, such as a debug view of the snow.
+
+**Here's the first result.**
+
+*[React honestly to what it shows, including anything that looks wrong.]*
+
+**Next, the ski physics reads from this snow.**
+
+*DO:* Stop recording at the end of the first PR.

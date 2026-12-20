@@ -10,22 +10,29 @@ It is being built with **Devin**, on a **Windows VM with an NVIDIA T4 GPU**, usi
 
 | File | What it is |
 |---|---|
-| [WORKSHOP.md](WORKSHOP.md) | Workshop guide and recording run-of-show: model and platform notes, setup checklist, step-by-step prompts and checkpoints |
-| [PROMPT.md](PROMPT.md) | The master Devin prompt: vision, how we work, platform, controls, look, trick database, phases |
-| [RECORDING-SCRIPT.md](RECORDING-SCRIPT.md) | Spoken script for recording the workshop |
-| [.agents/skills/design/SKILL.md](.agents/skills/design/SKILL.md) | Design skill: the analog film look every Devin session and child session follows |
+| [WORKSHOP.md](WORKSHOP.md) | Workshop guide and recording run-of-show for the snow-first plan: model and platform notes, Devin and OBS setup checklist, seven chapters and copy-paste prompts |
+| [PROMPT.md](PROMPT.md) | The master Devin prompt: snow-first priority and pipeline, vision, how we work, platform, controls, look, trick database, phases |
+| [RECORDING-SCRIPT.md](RECORDING-SCRIPT.md) | Teleprompter script for recording the workshop, in seven chapters, plus the OBS recording setup |
+| [.agents/skills/design/SKILL.md](.agents/skills/design/SKILL.md) | Design skill: the analog film look every Devin session follows |
 | [.agents/skills/play-test-game/SKILL.md](.agents/skills/play-test-game/SKILL.md) | Play-test skill: build and launch on the Windows T4 VM, play with controller input, what recordings must show |
 | [data/tricks-db.json](data/tricks-db.json) | Freeskiing rotations and grabs database (trick detection, scoring, grab targets) |
 | [docs/tricks-database.md](docs/tricks-database.md) | Readable version of the trick database |
+| [docs/snow-physics-research.md](docs/snow-physics-research.md) | Snow science, weather-to-physics presets, Steep and AAA snow tech, T4 architecture |
+| [docs/art-direction.md](docs/art-direction.md) | Art direction bible: palette, 16mm camera, character, tree and landmark rules |
 | [decisions.tsv](decisions.tsv) | Decision log (header only for now): `ts, phase, decision, why, evidence, result` |
 
 `references/frames/` will hold the two reference frames (the Hokkaido birch-glade face-shot and the village kicker from Red Bull's *Abstract* at 7:24).
 
 ## How the build runs
 
-- Devin works on `integrate/game` and opens one pull request to `main` per phase, with a gameplay recording as proof.
-- Each phase starts with a plan that waits for "Approved".
-- Phase 0 confirms the T4 GPU and GDK setup and recommends the engine (Unity, Unreal, Godot or native DirectX).
-- Parallel child sessions are used only where the work splits cleanly.
+Snow comes first. The build follows the snow-first pipeline in `PROMPT.md`:
+
+- **Phase 0: plan only.** One Devin session confirms the Windows NVIDIA T4, compares Unreal Engine 5 and Unity HDRP, recommends one engine, writes a short `docs/plan.md`, and waits for approval.
+- **Phase 1: bare Snow Gym.** Four small stacked PRs, one at a time in the same session: `SnowField`, `SkiSnowSolver`, `SnowRenderer`, `SnowFX` + audio.
+- **Snow Gate.** A side-by-side clip of the same carve in Champagne Cold-Smoke (−15 °C) and Heavy Wet (−1 °C). Phase 2 starts only after it passes and is approved.
+- **Phase 2:** one 60-second Hokkaido vertical slice with art direction, outfits and calm Japanese music.
+- **Phase 3:** the rest.
+
+Credits are limited, so the build uses one Devin session and stacked PRs rather than parallel sessions.
 
 Devin writes the game code from here.
