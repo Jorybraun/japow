@@ -4,43 +4,100 @@ namespace JapowSim
 {
 struct SkiContact
 {
-    float surface = 0.0f; // m above the plane. The caller places the boot at surface - sink.
-    float depth = 0.0f;   // m of deformable snow along the slope normal
-    float density = 0.0f; // bulk kg/m^3
-    float water = 0.0f;   // liquid volume fraction
+    float surface = 0.0f; // metres normal to the nominal slope
+    float depth = 0.0f;
+    float density = 0.0f;
+    float water = 0.0f;
     float compaction = 0.0f;
+};
+
+constexpr float ContactArm = 0.72f;
+
+struct SkiProfile
+{
+    SkiContact tip, boot, tail;
+    float gradeX = 0.f; // undisturbed surface derivatives in course coordinates
+    float gradeY = 0.f;
 };
 
 struct SkiInput
 {
-    float steer = 0.0f; // [-1, 1], right positive
-    float aft = 0.0f;   // [-1, 1], back positive
-    float edge = 0.0f;  // [0, 1]
-    float brake = 0.0f; // [0, 1]
+    float steer = 0.f; // right positive
+    float aft = 0.f;
+    float edge = 0.f;
+    float brake = 0.f;
+    float sweep = 0.f; // signed tail sweep
+};
+
+// Positions in metres, angles in radians, forces in N. Index 0 is the left leg.
+struct SkiBlade
+{
+    float yaw = 0.f;
+    float yawRate = 0.f;
+    float pitch = 0.f;
+    float pitchRate = 0.f;
+    float edge = 0.f;
+    float slip = 0.f; // ski direction minus local velocity direction
+    float offsetX = 0.f;
+    float offsetY = 0.f;
+    float height = 0.f;
+    float verticalSpeed = 0.f;
+    float load = 0.f;
+    float grip = 0.f;
+    float lateral = 0.f;
+    float drag = 0.f;
+    float tipSink = 0.f;
+    float sink = 0.f;
+    float tailSink = 0.f;
+    float legForce = 0.f;
+};
+
+struct PolePlant
+{
+    int side = -1;
+    float reach = 0.f;
+    float x = 0.f, y = 0.f, z = 0.f;
+    bool planted = false;
+    float support = 0.f;
 };
 
 struct SkiMotion
 {
-    float x = 4.0f;       // m downhill
-    float y = 0.0f;       // m right
-    float heading = 0.0f; // travel direction, rad right of downhill
-    float speed = 0.0f;   // m/s
-    float pitch = 0.0f;   // rad nose up
-    float leftSink = 0.0f;
-    float rightSink = 0.0f;
-    float bank = 0.0f;    // rad right
-    float slip = 0.0f;    // ski yaw minus heading, rad
-    float leftSinkRate = 0.0f;
-    float rightSinkRate = 0.0f;
+    float x = 4.f;
+    float y = 0.f;
+    float heading = 0.f;
+    float speed = 0.f;
+    float pitch = 0.f;
+    float leftSink = 0.f;
+    float rightSink = 0.f;
+    float bank = 0.f;
+    float slip = 0.f;
+    float leftSinkRate = 0.f;
+    float rightSinkRate = 0.f;
 
-    // Live dimensionless F5 scales. Step limits each to [0, 2].
-    float planingLift = 1.0f;
-    float sinkDamping = 1.0f;
-    float lateralDrag = 1.0f;
-    float turnRebound = 1.0f;
-    float tipDiveThreshold = 1.0f;
+    SkiBlade skis[2];
+    PolePlant pole;
+    float hipHeight = 0.76f;
+    float hipSpeed = 0.f;
+    float lean = 0.f;
+    float trim = 0.f;
+    float torsoYaw = 0.f;
+    float torsoRate = 0.f;
+    float edgeEffort = 0.f;
+    float brakeEffort = 0.f;
+    float sweepEffort = 0.f;
+    float release = 0.f;
+    float legWork = 0.f; // net work from both legs, J
+    float snowLoss = 0.f; // tangential dissipation, J
 
-    // One fixed 1/120 s tick. Both sinks are metres below the local surface.
+    float planingLift = 1.f;
+    float sinkDamping = 1.f;
+    float lateralDrag = 1.f;
+    float turnRebound = 1.f;
+    float tipDiveThreshold = 1.f;
+
+    SkiMotion();
     void Step(float dt, const SkiInput& input, const SkiContact& left, const SkiContact& right);
+    void StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2]);
 };
 }
