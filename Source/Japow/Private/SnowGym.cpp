@@ -129,7 +129,8 @@ JapowSim::SkiInput ASnowSkier::Controls(APlayerController& Player) const
     const float Right = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
     const bool FullFlex = Player.IsInputKeyDown(EKeys::LeftControl) || Player.IsInputKeyDown(EKeys::RightControl);
     Input.SetTriggers(Left, Right, Player.IsInputKeyDown(EKeys::LeftShift), FullFlex);
-    Input.brake = Player.IsInputKeyDown(EKeys::SpaceBar) ? 1.f : 0.f;
+    const bool Brake = Player.IsInputKeyDown(EKeys::SpaceBar) || Player.IsInputKeyDown(EKeys::Gamepad_RightThumbstick);
+    Input.brake = Brake ? 1.f : 0.f;
     const float Sweep = Player.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
     const float Pressure = -Player.GetInputAnalogKeyState(EKeys::Gamepad_RightY);
     Input.sweep = FMath::Sign(Sweep) * FMath::Clamp((FMath::Abs(Sweep) - 0.12f) / 0.88f, 0.f, 1.f);
