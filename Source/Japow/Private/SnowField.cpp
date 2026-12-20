@@ -118,6 +118,9 @@ void SnowField::Reset(bool wet, float depthScale)
                 const float bank = Ramp((std::abs(y) - edge) / 5.4f);
                 const float lip = Ramp(0.47f + 0.46f * drift + 0.23f * bump);
                 surface += bank * (1.3f + 1.5f * lip + 1.15f * roller + 0.28f * bump);
+                // Fade the banks and cross-slope rollers into a common runout.
+                // Leave room to land and extend before the finish freezes the pose.
+                surface *= 1.f - Ramp((x - 104.f) / 22.f);
             }
             const float pocket = TurnProfile(x, y) * std::sin(0.20f * (x - 42.5f) + 0.6f * y);
             const float cover = 1.2f + offLane * 0.28f * drift + 0.27f * pocket;

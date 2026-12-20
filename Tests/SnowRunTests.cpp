@@ -211,6 +211,23 @@ void CheckCrownLine(int releaseTick, bool clear)
     Require(run.motion.x > 5.f && run.crossings > 0, "Retry did not cross the first approach");
 }
 
+void CheckBankFinish(float steer, int start, int duration)
+{
+    SnowField field(true);
+    SnowRun run;
+    run.Begin(field);
+    run.ToggleMovement(field);
+    for (int tick = 0; tick < 3500 && run.moving; ++tick)
+    {
+        const bool turn = tick >= start && tick < start + duration;
+        run.Advance(Tick, {turn ? steer : 0.f}, field);
+    }
+    const auto& m = run.motion;
+    const float clearance = m.hipHeight - field.Sample(m.x, m.y).surface;
+    std::printf("Finish steer %.2f y %.2f clearance %.3f m\n", steer, m.y, clearance);
+    Require(run.AtEnd() && clearance >= 0.4f, "Finish froze the skier underground");
+}
+
 void CheckRetry(bool wet)
 {
     SnowField field;
@@ -288,6 +305,10 @@ int main()
         CheckRepeatedCarves(direction, false);
         CheckRepeatedCarves(direction, true);
         CheckWallAndIdle(direction);
+        CheckBankFinish(0.7f * direction, 700, 310);
+        CheckBankFinish(0.7f * direction, 700, 240);
+        CheckBankFinish(0.7f * direction, 700, 260);
+        CheckBankFinish(direction, 960, 240);
     }
     for (bool wet : {false, true})
     {

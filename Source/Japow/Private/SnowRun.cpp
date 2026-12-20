@@ -215,5 +215,15 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
         }
         next -= distance;
     }
+    if (AtEnd())
+    {
+        motion.hipSpeed = 0.f;
+        const float surface = field.Sample(motion.x, motion.y).surface;
+        motion.hipHeight = (std::max)(motion.hipHeight, surface + 0.4f);
+        for (auto& ski : motion.skis)
+        {
+            ski.verticalSpeed = 0.f;
+        }
+    }
 }
 }
