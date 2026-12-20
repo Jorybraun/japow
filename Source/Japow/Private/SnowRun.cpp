@@ -140,10 +140,13 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     for (int side = 0; side < 2; ++side)
     {
         const auto& ski = motion.skis[side];
+        stampedThisStep[side] = false;
         const float x = previous.x + previous.skis[side].offsetX;
         const float y = previous.y + previous.skis[side].offsetY;
-        const float dx = motion.x + ski.offsetX - x;
-        const float dy = motion.y + ski.offsetY - y;
+        // Only sweep actual travel into a wall. The reset of the stance is
+        // instantaneous and must not carve a diagonal between boot poses.
+        const float dx = motion.hitBoundary ? motion.x - previous.x : motion.x + ski.offsetX - x;
+        const float dy = motion.hitBoundary ? motion.y - previous.y : motion.y + ski.offsetY - y;
         const float distance = std::hypot(dx, dy);
         if (distance <= 0.f)
         {
@@ -152,7 +155,12 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
         float& next = distanceToStamp[side];
         while (next <= distance)
         {
-            field.Stamp(x + dx * next / distance, y + dy * next / distance, ski.yaw, ski.sink);
+            if (ski.sink > 0.f)
+            {
+                const float yaw = motion.hitBoundary ? previous.skis[side].yaw : ski.yaw;
+                field.Stamp(x + dx * next / distance, y + dy * next / distance, yaw, ski.sink);
+                stampedThisStep[side] = true;
+            }
             next += 0.04f;
         }
         next -= distance;

@@ -110,23 +110,69 @@ void CheckRelease(bool wet)
     Require(ease.plants == 1, "Trigger release should plant once");
 }
 
-void CheckRepeatedCarves()
+void CheckRepeatedCarves(float direction, bool feather)
 {
     SnowField field;
     SnowRun run;
     run.Begin(field);
     for (int tick = 0; tick < 640; ++tick)
     {
-        const bool turning = (tick >= 360 && tick < 420) || (tick >= 500 && tick < 560);
-        run.Advance(Tick, {turning ? 0.85f : 0.f}, field);
+        const int phase = (tick - 360) % 140;
+        const bool turning = tick >= 360 && phase < 60;
+        const float edge = turning && feather && phase < 40 ? 0.85f : 0.f;
+        run.Advance(Tick, {turning ? direction * 0.85f : 0.f, 0.f, edge}, field);
+        if (run.plantedThisStep)
+        {
+            Require(run.motion.pole.side == (direction > 0.f ? 0 : 1), "Wrong hand on repeat");
+            Require(phase == (feather ? 40 : 60), "Plant missed release");
+        }
+        Require(run.plants == (tick >= (feather ? 400 : 420)) + (tick >= (feather ? 540 : 560)),
+                "Expected one plant per arc");
     }
-    Require(run.plants == 2, "Expected one outside pole plant on each right turn");
+}
+
+void CheckWallAndIdle(float side)
+{
+    SnowField field;
+    SnowRun run;
+    run.Begin(field);
+    for (int tick = 0; tick < 120; ++tick)
+    {
+        run.Advance(Tick, {0.f, 0.f, 0.f, 1.f}, field);
+        Require(!run.stampedThisStep[0] && !run.stampedThisStep[1], "Dirty tile at rest");
+    }
+    auto& m = run.motion;
+    m.y = side * 13.999f;
+    m.speed = 6.f;
+    m.heading = side * 1.2f;
+    for (int i = 0; i < 2; ++i)
+    {
+        const float offset = i == 0 ? -0.2f : 0.2f;
+        m.skis[i].yaw = m.heading;
+        m.skis[i].offsetX = -offset * std::sin(m.heading);
+        m.skis[i].offsetY = offset * std::cos(m.heading);
+    }
+    run.Advance(Tick, {}, field);
+    Require(m.hitBoundary && m.y == side * 14.f, "Expected wall contact");
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto& ski = m.skis[i];
+        Require(ski.yaw == 0.f && ski.offsetX == 0.f && ski.offsetY == (i == 0 ? -0.2f : 0.2f),
+                "Wall left a rotated boot");
+    }
+    run.Advance(Tick, {}, field);
+    Require(!run.stampedThisStep[0] && !run.stampedThisStep[1], "Phantom stamp after wall");
 }
 }
 
 int main()
 {
-    CheckRepeatedCarves();
+    for (float direction : {-1.f, 1.f})
+    {
+        CheckRepeatedCarves(direction, false);
+        CheckRepeatedCarves(direction, true);
+        CheckWallAndIdle(direction);
+    }
     for (bool wet : {false, true})
     {
         CheckLinkedTurns(wet, 1.f);

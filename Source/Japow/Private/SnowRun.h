@@ -12,6 +12,7 @@ struct SnowRun
     int crossings = 0;
     int plants = 0;
     bool plantedThisStep = false;
+    bool stampedThisStep[2]{};
     bool enteredTrack = false;
 
     void Begin(const SnowField& field);

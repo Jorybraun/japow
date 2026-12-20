@@ -75,9 +75,13 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
         Course->MarkTrack(FVector2D(Motion.pole.x, Motion.pole.y));
         UE_LOG(LogTemp, Display, TEXT("JAPOW pole %d at %.2f m, %.1f N"), Motion.pole.side, Motion.x, Motion.pole.support);
     }
-    for (const auto& Ski : Motion.skis)
+    for (int32 Side = 0; Side < 2; ++Side)
     {
-        Course->MarkTrack(FVector2D(Motion.x + Ski.offsetX, Motion.y + Ski.offsetY));
+        if (Run.stampedThisStep[Side])
+        {
+            const auto& Ski = Motion.skis[Side];
+            Course->MarkTrack(FVector2D(Motion.x + Ski.offsetX, Motion.y + Ski.offsetY));
+        }
     }
     if (Motion.x >= 398.f)
     {

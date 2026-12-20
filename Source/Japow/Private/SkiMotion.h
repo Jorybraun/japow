@@ -67,6 +67,7 @@ struct SkiMotion
     float y = 0.f;
     float heading = 0.f;
     float speed = 0.f;
+    bool hitBoundary = false;
     float pitch = 0.f;
     float leftSink = 0.f;
     float rightSink = 0.f;
