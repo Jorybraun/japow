@@ -411,7 +411,7 @@ void CheckEastPillows(SnowField& field)
             int unloaded = 0;
             float takeoff = 0.f, vertical = 0.f, entry = 0.f;
             float clearance = 0.f;
-            std::size_t landed = 0;
+            std::size_t contacts = 0;
             int station = 3451;
             float lastHeight = field.Undisturbed(345, y).surface;
             for (int tick = 0; tick < 120 * 90 && m.x < 548; ++tick)
@@ -420,6 +420,8 @@ void CheckEastPillows(SnowField& field)
                 const float oldY = m.y;
                 run.Advance(Tick, {}, field);
                 Require(std::isfinite(m.speed) && m.y >= 341.f && m.y <= 384.f, "lost East line");
+                Require(m.hipHeight > (std::max)(m.skis[0].height, m.skis[1].height),
+                        "landing drove hips below a ski");
                 // Also follow the actual lateral drift between landings.
                 while (station / 10.f <= m.x)
                 {
@@ -455,19 +457,19 @@ void CheckEastPillows(SnowField& field)
                 if (takeoff <= 420.f && airTicks >= 30 && clearance >= 1.f)
                 {
                     Require(vertical < 0.f, "neutral lip launched the skier upward");
-                    Require(landed || entry > 4.f, "too little run-in speed");
+                    Require(contacts || entry > 4.f, "too little run-in speed");
                     Require(y == 360.f && m.x < 440.f, "air on bypass or overshot apron");
-                    std::printf("%s East %.1f to %.1f, %.2f s, %.2f m clearance\n",
-                                wet ? "Wet" : "Dry", takeoff, m.x, airTicks * Tick, clearance);
-                    ++landed;
+                    std::printf("%s East %.1f to %.1f, %.2f s, %.2f m clearance, entry %.2f m/s, vertical %.2f m/s\n",
+                                wet ? "Wet" : "Dry", takeoff, m.x, airTicks * Tick, clearance, entry, vertical);
+                    ++contacts;
                 }
                 airTicks = 0;
             }
             Require(m.x >= 548.f && m.speed > 5.f, "East exit stalled");
             std::printf("%s y=%.0f: %.2f s unloaded of %.2f s (%.1f%%), %zu reloads, exit %.1f m/s\n",
                         wet ? "Wet" : "Dry", y, unloaded * Tick, wallTicks * Tick,
-                        100.f * unloaded / wallTicks, landed, m.speed);
-            Require(y != 360.f || (landed >= 6 && unloaded * 2 >= wallTicks), "incomplete East chain");
+                        100.f * unloaded / wallTicks, contacts, m.speed);
+            Require(y != 360.f || (contacts >= 6 && unloaded * 2 >= wallTicks), "incomplete East chain");
         }
 
         // Isolate every lip from the momentum and rebound of earlier falls.
