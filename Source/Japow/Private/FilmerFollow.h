@@ -84,10 +84,12 @@ public:
         const float side = mountain || snow.HasPillows() ? 1.25f : 0.f;
         const float sway = 0.018f * std::sin(circle * travel / 10.f);
         // At the tree line, trade lateral travel for uphill distance.
-        // Keep at least 3 m of separation even at maximum traverse.
+        // Let a manual orbit extend past the course boundary. Pinning
+        // the boom to the rider's Y flips yaw when it passes overhead.
         const float desiredY = m.y - back * across + side * forward;
         const float limit = float(snow.HalfWidth() - 1);
-        const float eyeY = std::clamp(desiredY, -limit, limit);
+        const float boundaryY = std::clamp(desiredY, -limit, limit);
+        const float eyeY = std::lerp(boundaryY, desiredY, std::clamp(std::abs(orbit) / 0.85f, 0.f, 1.f));
         FilmerShot::Point eye{
             m.x - back * forward - side * across - 1.2f * std::abs(desiredY - eyeY),
             eyeY,

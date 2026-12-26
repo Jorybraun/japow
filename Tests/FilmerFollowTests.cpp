@@ -164,6 +164,18 @@ void CheckOrbit(const SnowField& snow, int fps, bool right)
         }
     }
     Require(shot.eye.x > m.x + 7.f, "cannot look back uphill");
+
+    SkiMotion edge = m;
+    edge.y = (right ? -1.f : 1.f) * (snow.HalfWidth() - 1);
+    FilmerFollow boundary;
+    boundary.Update(edge, snow, 0.f);
+    for (int i = 0; i < 2 * fps; ++i)
+    {
+        const auto view = boundary.Update(edge, snow, dt, button);
+        const float dx = (view.target.x - view.eye.x) * std::cos(24.f * Radians)
+                       + (view.target.z - view.eye.z) * std::sin(24.f * Radians);
+        Require(std::hypot(dx, view.target.y - view.eye.y) > 2.f, "orbit crossed vertical at boundary");
+    }
     Require(camera.Update(m, snow, 0.5f).eye.x == shot.eye.x, "lost released angle");
     for (int i = 0; i < 4 * fps; ++i)
     {
