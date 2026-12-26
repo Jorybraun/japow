@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
+#include "SkiRigPose.h"
 #include "SkiRig.generated.h"
 
 namespace JapowSim { struct SkiMotion; }
@@ -29,7 +30,10 @@ private:
         UStaticMeshComponent* Glove;
         UStaticMeshComponent* Pole;
         UStaticMeshComponent* Basket;
+        bool bBootMesh = false;
+        bool bMittenMesh = false;
     };
+    JapowSim::SkiRigTiming Timing;
     FLegSide Sides[2]{};
     UStaticMeshComponent* Shell = nullptr;
     UStaticMeshComponent* Pack = nullptr;
