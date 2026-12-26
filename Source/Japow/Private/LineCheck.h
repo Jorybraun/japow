@@ -66,7 +66,7 @@ public:
         Axis(EKeys::Gamepad_RightTriggerAxis, Flex);
         const bool Left = (T >= 162 && T < 191) || (T >= 350 && T < 388);
         Axis(EKeys::Gamepad_LeftX, Left ? -1.f : T >= 197 && T < 242 ? 1.f : 0.f);
-        Axis(EKeys::Gamepad_LeftY, T >= 251 && T < 291 ? -1.f : 0.f);
+        Axis(EKeys::Gamepad_RightY, T >= 251 && T < 291 ? -1.f : T >= 300 && T < 328 ? 1.f : 0.f);
         Axis(EKeys::Gamepad_RightX, T >= 362 && T < 388 ? 1.f : 0.f);
         if (T < -20)
         {

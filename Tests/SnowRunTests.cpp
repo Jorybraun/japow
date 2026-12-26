@@ -79,6 +79,88 @@ void CheckLinkedTurns(bool wet, float direction)
     Require(maxLoad - minLoad > 100.f, "Combined support stayed fixed");
 }
 
+// Approximate lateral pelvis travel from the pressure stance. Measure the
+// actual path independently from successive positions.
+float HipY(const SkiMotion& m)
+{
+    return m.y - (0.15f + m.hipSetback + 0.11f * (std::min)(m.trim, 0.f)) * std::sin(m.heading)
+               + 0.41f * std::sin(m.lean) * std::cos(m.heading);
+}
+
+void CheckCarvePath(bool wet, float direction)
+{
+    SnowField field;
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    auto& m = run.motion;
+    m.speed = 11.f;
+    for (int tick = 0; tick < 60; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+
+    const auto start = m;
+    SkiInput input{.steer = direction, .pressure = 1.f};
+    input.SetTriggers(direction < 0.f ? 1.f : 0.f, direction > 0.f ? 1.f : 0.f);
+    float length = 0.f;
+    float travel = 0.f;
+    float yaw = 0.f;
+    for (int tick = 1; tick <= 162; ++tick)
+    {
+        const float x = m.x;
+        const float y = m.y;
+        run.Advance(Tick, input, field);
+        const float dx = m.x - x;
+        const float dy = m.y - y;
+        length += std::hypot(dx, dy);
+        travel = std::atan2(dy, dx);
+        yaw = 0.5f * (m.skis[0].yaw + m.skis[1].yaw);
+        Require(!m.hitBoundary && m.speed > 8.f && std::abs(travel - m.heading) < 0.001f,
+                "Hard turn lost travel or reported the wrong velocity");
+        if (tick == 8)
+        {
+            Require(m.pole.side == (direction < 0.f ? 1 : 0) && m.pole.reach > 0.3f
+                    && !m.pole.planted && std::abs(travel) < 0.02f,
+                    "Outside hand did not lead the arc");
+        }
+        if (tick == 24)
+        {
+            Require(direction * travel > 0.10f && direction * (m.y - start.y) > 0.08f,
+                    "Skis swivelled without early lateral acceleration");
+        }
+        if (tick >= 60)
+        {
+            Require(direction * travel > 0.35f && std::abs(yaw - travel) < 0.14f,
+                    "Ski yaw outran the COM trajectory");
+        }
+    }
+    const float displacement = m.y - start.y;
+    const float hip = HipY(m) - HipY(start);
+    const float radius = length / std::abs(travel - start.heading);
+    constexpr float degrees = 180.f / std::numbers::pi_v<float>;
+    std::printf("wet %d ski %+.1f deg, travel %+.1f deg, COM %+.2f m, hip %+.2f m, mean radius %.2f m\n",
+                wet, yaw * degrees, travel * degrees, displacement, hip, radius);
+    Require(std::abs(direction * travel * degrees - 60.f) < 5.f
+            && direction * displacement > 6.f && direction * hip > 6.f && radius > 10.f && radius < 17.f,
+            "Hard carve failed to bend the actual path");
+    Require(direction * 0.41f * std::sin(m.lean) > 0.27f, "Hips failed to move inside the loaded arc");
+    Require(direction * m.torsoYaw > 0.35f && direction * m.torsoYaw < direction * travel,
+            "Torso counter-rotated away from the carve or locked to the feet");
+    for (int tick = 0; tick < 12; ++tick)
+    {
+        run.Advance(Tick, {.pressure = 1.f}, field);
+    }
+    input.steer = -direction;
+    input.SetTriggers(direction > 0.f ? 1.f : 0.f, direction < 0.f ? 1.f : 0.f);
+    for (int tick = 0; tick < 48; ++tick)
+    {
+        run.Advance(Tick, input, field);
+    }
+    Require(!m.hitBoundary && direction * 0.41f * std::sin(m.lean) < -0.25f
+            && direction * (m.heading - travel) < -0.30f, "Hip crossover failed to redirect travel");
+}
+
 void CheckRelease(bool wet)
 {
     SnowField field;
@@ -153,11 +235,12 @@ void CheckCrownLine(int releaseTick, bool clear)
     for (int tick = 0; tick < 1900 && run.moving; ++tick)
     {
         SkiInput input;
-        input.flex = tick < releaseTick ? 1.f : 0.f;
+        const float squeeze = tick < releaseTick ? 1.f : 0.f;
         if (tick >= 650 && tick < 950)
         {
             input.steer = 0.85f * std::sin((tick - 650) * 2.f * std::numbers::pi_v<float> / 300.f);
         }
+        input.SetTriggers(squeeze, squeeze);
         run.Advance(Tick, input, field);
         const auto& m = run.motion;
         Require(!m.hitBoundary && std::isfinite(m.hipHeight), "Unstable crown run");
@@ -261,6 +344,76 @@ void CheckRetry(bool wet)
     Require(!run.moving && run.motion.x == 4.f, "Manual return should wait at the top");
 }
 
+void CheckBankRecovery(bool wet)
+{
+    SnowField field(true);
+    field.Reset(wet);
+    SnowRun run;
+    run.Begin(field);
+    const int coast = wet ? 270 : 228;
+    for (int tick = 0; tick < coast + 600; ++tick)
+    {
+        SkiInput input;
+        if (tick >= coast)
+        {
+            input.steer = 1.f;
+            input.SetTriggers(1.f, 1.f);
+        }
+        run.Advance(Tick, input, field);
+    }
+    const float start = run.motion.x;
+    for (int tick = 0; tick < 600 && !run.AtEnd(); ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    std::printf("Bank recovery wet %d from %.2f to %.2f at %.2f m/s\n",
+                wet, start, run.motion.x, run.motion.speed);
+    Require(run.motion.x > start + 2.f, "Neutral release left skier stuck on bank");
+}
+
+void CheckBankExit(float side)
+{
+    SnowField field(true);
+    SnowRun run;
+    run.Begin(field);
+    auto& m = run.motion;
+    m.x = 65.f;
+    m.y = 14.f * side;
+    m.hipHeight += field.Sample(m.x, m.y).surface - m.skis[0].height;
+    for (auto& ski : m.skis)
+    {
+        ski.height = field.Sample(m.x, m.y + ski.offsetY).surface;
+    }
+    for (int tick = 0; tick < 240; ++tick)
+    {
+        run.Advance(Tick, {.brake = 1.f}, field);
+    }
+    const float start = m.x;
+    for (int tick = 0; tick < 600; ++tick)
+    {
+        run.Advance(Tick, {.steer = -side * 0.5f}, field);
+    }
+    Require(m.x > start + 2.f && side * m.y < 13.9f, "Brake release stranded skier against bank");
+}
+
+void CheckBrakeAtWall()
+{
+    SnowField field;
+    SnowRun run;
+    run.Begin(field);
+    for (int tick = 0; tick < 900; ++tick)
+    {
+        run.Advance(Tick, {}, field);
+    }
+    SkiInput brake{.steer = -1.f, .brake = 1.f};
+    brake.SetTriggers(1.f, 1.f);
+    for (int tick = 0; tick < 1200; ++tick)
+    {
+        run.Advance(Tick, brake, field);
+    }
+    Require(run.motion.speed == 0.f && !run.AtEnd(), "Wall cancelled braking");
+}
+
 void CheckWallAndIdle(float side)
 {
     SnowField field;
@@ -297,6 +450,9 @@ void CheckWallAndIdle(float side)
 
 int main()
 {
+    CheckBankRecovery(false);
+    CheckBankRecovery(true);
+    CheckBrakeAtWall();
     CheckCrownLine(452, true);
     CheckCrownLine(480, true);
     CheckCrownLine(552, false);
@@ -305,6 +461,7 @@ int main()
         CheckRepeatedCarves(direction, false);
         CheckRepeatedCarves(direction, true);
         CheckWallAndIdle(direction);
+        CheckBankExit(direction);
         CheckBankFinish(0.7f * direction, 700, 310);
         CheckBankFinish(0.7f * direction, 700, 240);
         CheckBankFinish(0.7f * direction, 700, 260);
@@ -314,6 +471,8 @@ int main()
     {
         CheckLinkedTurns(wet, 1.f);
         CheckLinkedTurns(wet, -1.f);
+        CheckCarvePath(wet, 1.f);
+        CheckCarvePath(wet, -1.f);
         CheckRelease(wet);
         CheckRetry(wet);
     }
