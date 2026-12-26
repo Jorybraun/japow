@@ -18,11 +18,15 @@ Use F or B / Circle outside the tuning menu to return to fresh snow. The finish 
 
 ## Explore Hokkaido
 
-Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad left/right or the arrow keys to choose Summit Ridge, North Bowl, East Pillows, Birch Glade or Village Traverse. Press A or Enter to start. Y or R returns to the selected drop with tracks preserved.
+Launch `Japow.exe -Mountain` for the 4,096 m mountain. While stopped, use D-pad left/right or the arrow keys to choose Summit Ridge, North Bowl, East Pillows, Birch Glade or Village Traverse. Press A or Enter to start. Y or R returns to the selected drop with tracks preserved. Hold LB/RB or J/L to look around. Press both to recenter. Add `-EastPillows` to start at the pillow line.
+
+From Summit Ridge, move left once to select Powder School. Press A or Enter to watch the coach and again at the end to ski the line. Match the red stick and trigger marks with the white indicators. X/P switches between the powder turn and safety grab. D-pad up/V replays the coach, Y/R resets for practice and B/Backspace exits.
 
 The Blender 5.3.1 scene in `Tools/HokkaidoExplore.blend` supplies the base surface, lips and creek gaps. East Pillows adds 11 stepped drops and 44 side caps from the shared EastPillows header, with one metre of fresh snow on the treads at default depth. The main staircase descends at 69° overall and each tread slopes downhill. The 4 m triangle grid uses local Z along the 24° slope normal. SnowField interpolates those triangles and adds track deformation separately.
 
 Edit local Z only and preserve the triangle order. Run `blender -b Tools/HokkaidoExplore.blend --python-exit-code 1 -P Tools/build_hokkaido_world.py -- --export` to snap the mesh to centimetres, save the scene and refresh `Content/Mountain/Hokkaido.bin`. Replace `--export` with `--validate` to check mesh parity, feature spacing, landings and traverses. To regenerate both assets from the route definitions, run `blender -b --factory-startup --python-exit-code 1 -P Tools/build_hokkaido_world.py`.
+
+On a jump, release the triggers after takeoff and squeeze again to reach for the same-side ski. Q and E also reach left and right. Sweep the right stick sideways for a shifty. The skier draws the legs back into line for touchdown.
 
 ### Build from source
 

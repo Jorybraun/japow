@@ -1,4 +1,5 @@
 #include "SkiRig.h"
+#include "AirStyle.h"
 #include "SkiMotion.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -121,9 +122,23 @@ FVector Local(JapowSim::RigPoint Point)
 }
 }
 
-void USkiRig::Pose(const JapowSim::SkiMotion& Motion, float LeftHeight, float RightHeight)
+void USkiRig::Pose(const JapowSim::SkiMotion& State, float LeftHeight, float RightHeight,
+                   const JapowSim::AirStyle& Style)
 {
-    const auto Body = Timing.solve(Motion, LeftHeight, RightHeight, GetWorld()->GetDeltaSeconds());
+    auto Motion = State;
+    // Pose the airborne feet about their shared midpoint. Never feed
+    // the trick offsets back into contact or track placement.
+    const FRotator Twist(0., FMath::RadiansToDegrees(Style.skiYaw), 0.);
+    for (auto& Ski : Motion.skis)
+    {
+        const FVector Offset = Twist.RotateVector(FVector(Ski.offsetX, Ski.offsetY, 0.));
+        Ski.offsetX = Offset.X;
+        Ski.offsetY = Offset.Y;
+        Ski.yaw += Style.skiYaw;
+    }
+    Motion.torsoYaw += Style.TorsoYaw();
+    Motion.hipHeight -= 0.25f * Style.Retract();
+    const auto Body = Timing.solve(Motion, LeftHeight, RightHeight, GetWorld()->GetDeltaSeconds(), Style.grab);
     const FVector Hip = Local(Body.hip);
     const FVector Shoulder = Local(Body.shoulders);
     const FVector Head = Local(Body.head);

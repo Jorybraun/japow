@@ -5,9 +5,13 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "SnowRun.h"
+#include "FilmerFollow.h"
+#include "AirStyle.h"
+#include "PowderSchool.h"
 #include "SnowGym.generated.h"
 
 class ASnowCourse;
+class ASnowSkier;
 class USkiRig;
 class UCameraComponent;
 
@@ -28,6 +32,9 @@ class ASnowGymHUD : public AHUD
 
 public:
     void DrawHUD() override;
+
+private:
+    void DrawSchool(const ASnowSkier& Skier);
 };
 
 UCLASS()
@@ -49,12 +56,29 @@ private:
     TObjectPtr<UCameraComponent> Camera;
     UPROPERTY()
     TObjectPtr<ASnowCourse> Course;
+    UPROPERTY()
+    TObjectPtr<USkiRig> CoachRig;
+
+    bool bSchoolSelected = false;
+    bool bWatching = false;
+    bool bSavedWet = false;
+    TUniquePtr<JapowSim::SnowField> SavedSnow;
+    JapowSim::SnowRun SavedRun;
+    JapowSim::AirStyle SavedStyle;
+    JapowSim::PowderSchool School;
+    JapowSim::SkiInput SchoolInput;
+    void BeginLesson(bool bJump, bool bDemo);
+    void ExitSchool();
+    void SchoolKeys(APlayerController& Player);
+    void TickSchool(APlayerController& Player, float DeltaSeconds);
+    void PoseCoach();
 
     JapowSim::SnowRun Run;
     void Step(const JapowSim::SkiInput& Input);
-    void UpdatePose(float DeltaSeconds);
+    void UpdatePose();
+    void UpdateCamera(float DeltaSeconds, JapowSim::FilmerFollow::Look Look);
     void ReturnToTop();
-    void ResetView();
+    void ResetView(const JapowSim::AirStyle& InitialStyle = {});
     void HandleKeys(APlayerController& Player);
     JapowSim::SkiInput Controls(APlayerController& Player) const;
     void WriteState() const;
@@ -68,5 +92,9 @@ private:
     float DepthScale = 1.f;
     float Accumulator = 0.f;
     float StateTimer = 0.f;
-    float FollowYaw = 0.f;
+    JapowSim::FilmerFollow Filmer;
+    JapowSim::AirStyle Style;
+    JapowSim::AirStyleInput AirInput;
+    UPROPERTY()
+    TObjectPtr<class UPowderAudio> SkiAudio;
 };

@@ -5,7 +5,7 @@
 #include "SkiRigPose.h"
 #include "SkiRig.generated.h"
 
-namespace JapowSim { struct SkiMotion; }
+namespace JapowSim { struct SkiMotion; struct AirStyle; }
 
 // Articulate the Blender pieces from the solved hip, boots, grips and pole tips.
 UCLASS()
@@ -15,7 +15,8 @@ class USkiRig : public USceneComponent
 
 public:
     void Build(bool bOtter);
-    void Pose(const JapowSim::SkiMotion& Motion, float LeftHeight, float RightHeight);
+    void Pose(const JapowSim::SkiMotion& Motion, float LeftHeight, float RightHeight,
+              const JapowSim::AirStyle& Style);
 
 private:
     struct FLegSide
