@@ -32,10 +32,13 @@ void Athlete(SkiMotion& m, const SkiInput& input, float dt)
     const float steer = std::clamp(input.steer, -1.f, 1.f);
     const float edge = std::clamp(input.edge, 0.f, 1.f);
     const float oldEffort = std::abs(m.legLean) + 0.45f * m.edgeEffort;
-    m.legLean = Approach(m.legLean, 0.62f * steer, 22.f, dt);
+    // Quicker foot response through centre, retaining fine aim at small
+    // deflections and the same maximum lean on a committed edge.
+    const float rollInput = steer * (1.f + 0.28f * std::abs(steer) * (1.f - std::abs(steer)));
+    m.legLean = Approach(m.legLean, 0.62f * rollInput, 30.f, dt);
     // Move the hips inside the arc with the lateral reaction. The feet
     // can change edge while the body is still crossing the skis.
-    m.lean = Approach(m.lean, m.legLean + 0.21f * m.bank, 13.f, dt);
+    m.lean = Approach(m.lean, m.legLean + 0.21f * m.bank, 18.f, dt);
     const float brake = std::clamp(input.brake, 0.f, 1.f);
     // Keep the old right-stick pressure curve, but only the dedicated brake
     // twists the boots into a wedge. A light pull blends from forward trim.
@@ -79,7 +82,7 @@ float TurnLeg(SkiMotion& m, SkiBlade& ski, float side, float steer, float dt)
     const float centred = std::clamp(1.f - 6.f * std::abs(steer), 0.f, 1.f);
     const float flatten = centred * std::clamp((m.release - 0.22f) / 0.12f, 0.f, 1.f);
     const float targetEdge = roll * (1.f - flatten) + 0.32f * m.sweepEffort - side * 0.49f * m.wedge;
-    const float edgeRate = std::lerp(17.f, 38.f, flatten);
+    const float edgeRate = std::lerp(23.f, 38.f, flatten);
     ski.edge = Approach(ski.edge, std::clamp(targetEdge, -1.22f, 1.22f), edgeRate, dt);
 
     // Bounded boot torque steers the skis. A quick sweep skids the tails.
