@@ -143,8 +143,11 @@ void Patch(Reaction& force, const SkiContact& snow, float sink, float arm, float
     const float strain = sink / (std::max)(0.12f, snow.depth);
     const float crushing = (std::max)(0.f, strain - 0.42f);
     const float elastic = stiffness * strain * (1.f + 22.f * crushing * crushing);
-    const float viscous = (650.f + 530.f * damping + 5200.f * water) * closing;
-    const float support = area * (std::max)(0.f, elastic + dynamic + viscous);
+    // Crushed powder does little work on the ski as it unloads.
+    const float packing = std::clamp(crushing * 8.f, 0.f, 1.f);
+    const float viscous = (650.f + 530.f * damping + 5200.f * water + 5800.f * packing) * closing;
+    const float unload = std::clamp(-closing, 0.f, 1.f);
+    const float support = area * (std::max)(0.f, elastic * (1.f - packing * unload) + dynamic + viscous);
     force.normal += support;
     force.moment += support * arm;
     force.drag += support * (0.045f + 1.25f * water)
@@ -179,20 +182,25 @@ float LegSupport(SkiMotion& m, SkiBlade& ski, float side, float dt)
     const float resistance = 145.f * relativeSpeed;
     // Muscle force saturates. As the leg folds, passive compression
     // transfers the remaining impact to the ski instead of letting the
-    // pelvis pass through the binding. Damp only relative closing motion.
-    const float folded = (std::max)(0.f, 0.38f - extension);
+    // pelvis pass through the binding.
+    constexpr float braceLength = 0.56f;
+    const float folded = (std::max)(0.f, braceLength - extension);
     // Brace on a fast fall or a bank driving a ski up into the body.
     // A normal short hop leaves the skier free to absorb it in a tuck.
     if (m.hipSpeed < -4.1f || relativeSpeed < -4.1f)
     {
         ski.bracedLanding = true;
     }
-    else if (relativeSpeed >= 0.f && extension >= 0.38f)
+    else if (relativeSpeed >= 0.f && extension >= braceLength)
     {
         ski.bracedLanding = false;
     }
-    const float cushion = ski.bracedLanding ? folded * (16500.f + 6200.f * (std::max)(0.f, -relativeSpeed)) : 0.f;
-    const float effort = std::clamp(active + spring - resistance, -85.f, 1200.f) + cushion;
+    const float cushion = ski.bracedLanding
+        ? folded * (std::max)(0.f, 5500.f - 12800.f * relativeSpeed) : 0.f;
+    // Absorb a bottomed landing before extending again. Slow the
+    // extension of a folded leg so it cannot spring the rider off the bed.
+    const float recovery = ski.bracedLanding ? 1250.f * (std::max)(0.f, relativeSpeed) : 0.f;
+    const float effort = std::clamp(active + spring - resistance - recovery, -85.f, 1200.f) + cushion;
     m.legWork += effort * relativeSpeed * dt;
     ski.legForce = effort;
     return effort;
@@ -270,6 +278,11 @@ unsigned SupportSki(const SkiMotion& m, SkiBlade& ski, const SkiProfile& p, floa
     // the toe margins outside the shovel wake. Effective exposed length is
     // provisional. The boot contribution falls away as the binding clears.
     const float width = 0.045f + 0.18f * std::abs(std::sin(ski.yaw - m.heading));
+    // A deep impact displaces powder in front of the boots. Limit
+    // this drag to the momentum available from the contact reaction.
+    const float impact = std::clamp((-m.hipSpeed - 4.f) / 5.f, 0.f, 1.f);
+    const float buried = std::clamp((ski.sink - .25f) / .35f, 0.f, 1.f);
+    force.drag += .8f * impact * buried * force.normal;
     const float bootArea = force.normal > 0.f ? width * (std::max)(0.f, ski.sink - 0.04f) : 0.f;
     ski.drag = force.drag + 0.5f * p.boot.density * bootArea * m.speed * m.speed;
     ski.load = force.normal;
@@ -379,7 +392,8 @@ unsigned SkiMotion::StepProfiles(float dt, const SkiInput& input, const SkiProfi
     const float stance = 0.5f * (skis[0].yaw + skis[1].yaw);
 
     // Substep the light ski masses against the much stiffer snow springs.
-    const int steps = static_cast<int>(std::ceil(dt * 480.f));
+    const bool landing = hipSpeed < -4.f || skis[0].bracedLanding || skis[1].bracedLanding;
+    const int steps = static_cast<int>(std::ceil(dt * (landing ? 1920.f : 480.f)));
     const float h = dt / steps;
     Reaction mean[2];
     unsigned contacts = 0;
