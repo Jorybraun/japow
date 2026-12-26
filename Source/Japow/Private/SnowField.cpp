@@ -118,6 +118,10 @@ void SnowField::Reset(bool wet, float depthScale)
                 const float bank = Ramp((std::abs(y) - edge) / 5.4f);
                 const float lip = Ramp(0.47f + 0.46f * drift + 0.23f * bump);
                 surface += bank * (1.3f + 1.5f * lip + 1.15f * roller + 0.28f * bump);
+                // A skier stopped at the lateral limit must have a downhill
+                // exit. Blend the last shoulder into a continuous raised bank.
+                const float verge = Ramp((std::abs(y) - 10.f) / 3.f);
+                surface = std::lerp(surface, 2.6f + 0.16f * (std::abs(y) - 13.f), verge);
                 // Fade the banks and cross-slope rollers into a common runout.
                 // Leave room to land and extend before the finish freezes the pose.
                 surface *= 1.f - Ramp((x - 104.f) / 22.f);
