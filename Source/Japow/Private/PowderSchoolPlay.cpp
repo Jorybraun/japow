@@ -80,7 +80,7 @@ void ASnowSkier::ExitSchool()
     School = {};
     bSchoolSelected = false;
     bWatching = false;
-    ReturnToTop();
+    ResetView();
 }
 
 void ASnowSkier::SchoolKeys(APlayerController& Player)
