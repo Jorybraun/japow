@@ -78,6 +78,59 @@ struct FGrove
         }
     }
 
+    // Use the same lip as the contact solver. Only the underside projects
+    // outside the heightfield. Split across tiles so tracks can cut the rim.
+    void PillowFaces(const JapowSim::SnowField& Field, int X, int Y)
+    {
+        struct FSection
+        {
+            FVector Crest, Nose, Curl, Recess, Joint, Foot;
+        };
+        for (const auto& Cap : JapowSim::EastPillows)
+        {
+            if (Cap.x + 3.4f < X || Cap.x > X + 8)
+            {
+                continue;
+            }
+            auto Section = [&](float Side)
+            {
+                const float Rim = JapowSim::EastPillowRim(Cap, Side);
+                const float Foot = JapowSim::EastPillowFoot(Cap, Side);
+                const FVector Top(Rim, Side, Field.Undisturbed(Rim, Side).surface);
+                const FVector Base(Foot, Side, Field.Undisturbed(Foot, Side).surface);
+                const float Width = FMath::SmoothStep(1.7f, 3.6f, float(Top.Z - Base.Z));
+                const float Fracture = FMath::PerlinNoise1D(Side * 1.3f + Cap.x);
+                const float Drift = 0.42f + 0.13f * FMath::Sin(Side * 1.8f + Cap.x);
+                const FVector Out(Width, 0., 0.);
+                return FSection{
+                    Top - FVector(0.03, 0., 0.04),
+                    FMath::Lerp(Top, Base, 0.065) + Out * Drift,
+                    FMath::Lerp(Top, Base, 0.16 + 0.05 * Fracture) + Out * (Drift * 0.87f),
+                    FMath::Lerp(Top, Base, 0.22 + 0.05 * Fracture) + Out * 0.11,
+                    FMath::Lerp(Top, Base, 0.64 + 0.09 * Fracture) + Out * (0.28 + 0.14 * Fracture),
+                    Base - FVector(0., 0., 0.20)};
+            };
+            FSection A = Section(Y);
+            for (int I = 1; I <= 32; ++I)
+            {
+                const float Side = Y + 0.25f * I;
+                const float Rim = JapowSim::EastPillowRim(Cap, Side - 0.125f);
+                const FSection B = Section(Side);
+                if (Rim >= X && Rim < X + 8 && A.Crest.Z - A.Foot.Z > 2.0 && B.Crest.Z - B.Foot.Z > 2.0)
+                {
+                    const FColor Ink(21, 14, 28), Shade(110, 104, 137), Snow(252, 238, 226);
+                    const FColor Rock = (I % 5 == 0) ? FColor(37, 24, 37) : FColor(66, 43, 57);
+                    Quad(A.Crest, B.Crest, B.Nose, A.Nose, Snow, FColor(220, 206, 211));
+                    Quad(A.Nose, B.Nose, B.Curl, A.Curl, FColor(220, 206, 211), Shade);
+                    Quad(A.Curl, B.Curl, B.Recess, A.Recess, Shade, Ink);
+                    Quad(A.Recess, B.Recess, B.Joint, A.Joint, Ink, Rock);
+                    Quad(A.Joint, B.Joint, B.Foot, A.Foot, Rock, Ink);
+                }
+                A = B;
+            }
+        }
+    }
+
     // Find exposed cross-slope cuts in the Blender grid. The snow lip
     // projects beyond the edge while the upper face remains rideable.
     void Cornice(const JapowSim::SnowField& Field, int X, int StartY)
@@ -189,7 +242,14 @@ void ASnowCourse::UpdateCornice(UProceduralMeshComponent* Mesh, int X, int Y, bo
     FGrove Rock;
     if (!bTracked && View == ESnowView::Natural)
     {
-        Rock.Cornice(*Field, X, Y);
+        if (Field->Mountain()->HasEastPillows() && JapowSim::OverlapsEastPillows(X, Y, 8.f))
+        {
+            Rock.PillowFaces(*Field, X, Y);
+        }
+        else
+        {
+            Rock.Cornice(*Field, X, Y);
+        }
     }
     if (!Rock.Points.IsEmpty())
     {
@@ -264,8 +324,11 @@ void ASnowCourse::BuildGrove()
     Mesh->CreateMeshSection(0, Grove.Points, Grove.Faces, {}, {}, Grove.Colors, {}, false);
 }
 
-void ASnowCourse::UpdateGlade(const FVector2D& Position)
+void ASnowCourse::UpdateGlade(const FVector2D& Position, bool bImmediate)
 {
+    // Re-evaluate against the current centre each frame, so a turn or
+    // retry can never upload an old stand into a recycled slot.
+    int Budget = 4;
     const FIntPoint Origin(FMath::FloorToInt(Position.X / 16.), FMath::FloorToInt(Position.Y / 16.));
     auto Ground = [this](double X, double Y) { return Field->Undisturbed(X, Y).surface; };
     for (int I = Origin.X - MountainForest::Behind; I <= Origin.X + MountainForest::Ahead; ++I)
@@ -279,6 +342,11 @@ void ASnowCourse::UpdateGlade(const FVector2D& Position)
             {
                 continue;
             }
+            if (!bImmediate && Budget <= 0)
+            {
+                return;
+            }
+            Budget -= Lod == 0 ? 4 : Lod == 1 ? 2 : 1;
             StandKeys[Slot] = Key;
             FStandMesh Trees;
             MountainForest::Stand(*Field->Mountain(), I, J, JapowMountain::Drops,

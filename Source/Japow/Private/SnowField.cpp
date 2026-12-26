@@ -176,12 +176,22 @@ SnowField::Column SnowField::Fresh(float gx, float gy) const
             {
                 return entry.cover;
             }
-            const auto site = mountain->At(float(i * CoarseStep) / PerMetre,
-                                           float(j * CoarseStep - endY / 2) / PerMetre);
+            const float x = float(i * CoarseStep) / PerMetre;
+            const float y = float(j * CoarseStep - endY / 2) / PerMetre;
+            const auto site = mountain->At(x, y);
             // For a Blender mesh, store only the deformation in the tiles.
             // Interpolating the rock here would round off triangle edges.
             const float surface = mountain->HasHeightmap() ? 0.f : site.relief;
-            entry = {i, j, Cover(surface, 1.2f - 0.48f * site.exposure, site.exposure)};
+            // One metre of fresh powder above the ledges. Keep the bed
+            // continuous where the cliff joins the surrounding drifts.
+            float depth = 1.2f - 0.48f * site.exposure;
+            if (mountain->HasEastPillows())
+            {
+                const float along = SnowGrid::Ramp((x - 340.f) / 5.f) * SnowGrid::Ramp((430.f - x) / 5.f);
+                const float across = SnowGrid::Ramp((24.f - std::abs(y - 360.f)) / 5.f);
+                depth = std::lerp(depth, 1.f, along * across);
+            }
+            entry = {i, j, Cover(surface, depth, site.exposure)};
             return entry.cover;
         };
         const Column corners[] = {vertex(ix, iy), vertex(ix, iy + 1),

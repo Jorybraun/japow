@@ -57,11 +57,12 @@ private:
     FRandomStream MistRandom{1977};
     void BuildGrove();
     void UpdateCornice(UProceduralMeshComponent* Mesh, int X, int Y, bool bTracked);
-    void UpdateGlade(const FVector2D& Position);
+    void UpdateGlade(const FVector2D& Position, bool bImmediate);
     void UpdateMountainTile(FIntPoint Cell, UProceduralMeshComponent* Mesh, int32 Steps);
     TMap<FIntPoint, int32> MountainTiles;
     TMap<FIntPoint, int32> Resolutions;
     TSet<FIntPoint> ChangedCells;
+    TSet<FIntPoint> PendingDetail;
     FIntPoint Centre = FIntPoint(-1000, -1000);
     UPROPERTY()
     TArray<TObjectPtr<UProceduralMeshComponent>> Stands;

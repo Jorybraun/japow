@@ -112,7 +112,10 @@ void Stand(const JapowSim::HokkaidoMountain& World, int I, int J, const Starts& 
     std::minstd_rand Stream(Seed ^ 97u);
     const auto Site = World.At(I * 16.f, J * 16.f);
     const bool Ridge = Site.biome == Biome::VolcanicRidge;
-    const int Count = Ridge ? int(Stream() % 2) : 1 + int(Stream() % 4);
+    // Dense spruce shoulders frame the pillow field from above. Reserve
+    // the main staircase and a clear lane behind the right bank.
+    const bool Cliff = I >= 20 && I <= 35 && J >= 19 && J <= 25;
+    const int Count = Cliff ? 3 + int(Stream() % 2) : Ridge ? int(Stream() % 2) : 1 + int(Stream() % 4);
     const int Offset = int(Stream() % 4);
     for (int K = 0; K < Count; ++K)
     {
@@ -123,6 +126,10 @@ void Stand(const JapowSim::HokkaidoMountain& World, int I, int J, const Starts& 
         const int Quadrant = (Offset + K) % 4;
         const double X = I * 16. + (Quadrant / 2) * 8. + 2. + Unit() * 4.;
         const double Y = J * 16. + (Quadrant % 2) * 8. + 2. + Unit() * 4.;
+        if (Cliff && (std::abs(Y - 360.) < 9. || std::abs(Y - 376.) < 4.))
+        {
+            continue;
+        }
         if (X < 0. || X > World.Length - 25. || std::abs(Y) > World.HalfWidth ||
             std::abs(Y - 5. * std::sin(X / 28.)) < 7. ||
             std::any_of(std::begin(Drops), std::end(Drops), [&](const auto& Drop)
@@ -132,8 +139,8 @@ void Stand(const JapowSim::HokkaidoMountain& World, int I, int J, const Starts& 
         {
             continue;
         }
-        const bool Spruce = Site.biome == Biome::EzoSpruce && K % 3 != 2;
-        const double Scale = Ridge ? .48 + .22 * Unit() : .75 + .48 * Unit();
+        const bool Spruce = (Cliff || Site.biome == Biome::EzoSpruce) && K % 3 != 2;
+        const double Scale = Ridge && !Cliff ? .48 + .22 * Unit() : .75 + .48 * Unit();
         Add(FTree{X, Y, Scale, Unit() * 6.283185307, (Spruce ? 3 : 0) + int(Shape() % 3)});
     }
 }
