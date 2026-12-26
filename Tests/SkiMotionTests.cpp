@@ -273,6 +273,17 @@ void CheckDeepLanding(SkiContact snow)
     {
         ski.height += 4.5f;
     }
+    SkiInput tuck;
+    tuck.SetTriggers(1.f, 1.f);
+    const auto held = Ride(m, 480, tuck, snow);
+    const auto settled = Ride({}, 480, tuck, snow);
+    for (const auto& ski : held.skis)
+    {
+        Require(!ski.bracedLanding, "Hard landing locked the skier out of full tuck");
+        Require(std::abs((held.hipHeight - ski.height) - (settled.hipHeight - settled.skis[0].height)) < 0.01f,
+                "Held tuck failed to return to the requested stance");
+    }
+
     SkiMotion bank;
     bank.speed = 12.f;
     bank.hipHeight = 0.34f;

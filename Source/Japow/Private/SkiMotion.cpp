@@ -191,7 +191,9 @@ float LegSupport(SkiMotion& m, SkiBlade& ski, float side, float dt)
     {
         ski.bracedLanding = true;
     }
-    else if (relativeSpeed >= 0.f && extension >= braceLength)
+    // A held tuck can settle below braceLength. Release as soon as the
+    // recovering leg reaches its requested length in that stance.
+    else if (relativeSpeed >= 0.f && extension >= (std::min)(braceLength, reach))
     {
         ski.bracedLanding = false;
     }
