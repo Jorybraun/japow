@@ -110,7 +110,7 @@ public:
 
         // Pull the focus back to the skier as the boom moves broadside.
         // A downhill lead at full orbit would point away from the rider.
-        const float focus = std::clamp(std::abs(orbit) / 0.85f + 0.26f * overhead, 0.f, 1.f);
+        const float focus = std::clamp(std::abs(orbit) / 0.85f + 0.65f * overhead, 0.f, 1.f);
         auto target = FrameLine(m, snow, eye, speed, limit);
         target.x = std::lerp(target.x, m.x, focus);
         target.y = std::lerp(target.y, m.y, focus);

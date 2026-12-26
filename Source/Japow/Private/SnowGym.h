@@ -64,6 +64,7 @@ private:
     bool bSavedWet = false;
     TUniquePtr<JapowSim::SnowField> SavedSnow;
     JapowSim::SnowRun SavedRun;
+    JapowSim::AirStyle SavedStyle;
     JapowSim::PowderSchool School;
     JapowSim::SkiInput SchoolInput;
     void BeginLesson(bool bJump, bool bDemo);
@@ -77,7 +78,7 @@ private:
     void UpdatePose();
     void UpdateCamera(float DeltaSeconds, JapowSim::FilmerFollow::Look Look);
     void ReturnToTop();
-    void ResetView();
+    void ResetView(const JapowSim::AirStyle& InitialStyle = {});
     void HandleKeys(APlayerController& Player);
     JapowSim::SkiInput Controls(APlayerController& Player) const;
     void WriteState() const;

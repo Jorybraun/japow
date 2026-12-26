@@ -185,10 +185,10 @@ void ASnowSkier::ReturnToTop()
     ResetView();
 }
 
-void ASnowSkier::ResetView()
+void ASnowSkier::ResetView(const JapowSim::AirStyle& InitialStyle)
 {
     Course->ClearSpray();
-    Style = {};
+    Style = InitialStyle;
     AirInput = {};
     SkiAudio->UpdatePlayback(false);
     Accumulator = 0;

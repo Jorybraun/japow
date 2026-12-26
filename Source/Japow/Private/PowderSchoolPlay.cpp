@@ -12,6 +12,7 @@ void ASnowSkier::BeginLesson(bool bJump, bool bDemo)
         // Keep the course actor, streamed meshes and lights. Park the original
         // field (including tracks) and skier tuning until free skiing resumes.
         SavedRun = Run;
+        SavedStyle = Style;
         bSavedWet = bWet;
         SavedSnow = MakeUnique<JapowSim::SnowField>(MoveTemp(Course->Snow()));
         Course->Snow() = JapowSim::SnowField(*SavedSnow->Mountain());
@@ -28,8 +29,7 @@ void ASnowSkier::BeginLesson(bool bJump, bool bDemo)
     bWatching = bDemo;
     if (bDemo) Run.ToggleMovement(Course->Snow());
     SchoolInput = {};
-    ResetView();
-    Style = Approach;
+    ResetView(Approach);
     if (!CoachRig)
     {
         CoachRig = NewObject<USkiRig>(this);
@@ -80,7 +80,7 @@ void ASnowSkier::ExitSchool()
     School = {};
     bSchoolSelected = false;
     bWatching = false;
-    ResetView();
+    ResetView(SavedStyle);
 }
 
 void ASnowSkier::SchoolKeys(APlayerController& Player)

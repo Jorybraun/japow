@@ -187,7 +187,7 @@ void CheckOrbit(const SnowField& snow, int fps, bool right)
     Require(camera.Update(m, snow, dt, button).eye.y == follow.eye.y, "staggered release moved camera");
 }
 
-void CheckRun(SnowField& snow, float x, float y)
+void CheckRun(SnowField& snow, float x, float y, bool steer = true)
 {
     SnowRun run;
     run.Begin(snow, x, y);
@@ -206,8 +206,8 @@ void CheckRun(SnowField& snow, float x, float y)
         const float chest = (std::max)(m.hipHeight, snow.Sample(m.x, m.y).surface + 0.1f) + 0.25f;
         clearance = (std::min)(clearance, Clearance(snow, shot.eye, {m.x, m.y, chest}));
         SkiInput input;
-        input.flex = 1.f;
-        input.steer = 0.55f * std::sin(frame * 0.06f);
+        input.flex = steer ? 1.f : 0.f;
+        input.steer = steer ? 0.55f * std::sin(frame * 0.06f) : 0.f;
         for (int i = 0; i < 4 && run.moving; ++i)
         {
             run.Advance(1.f / 120.f, input, snow);
@@ -236,7 +236,9 @@ int main()
     SnowField snow{std::move(mountain)};
     CheckRun(snow, 4.f, 0.f);
     CheckRun(snow, 268.f, -160.f);
-    CheckRun(snow, 348.f, 360.f);
+    CheckRun(snow, 345.f, 360.f);
+    snow.Reset(false);
+    CheckRun(snow, 345.f, 360.f, false);
     CheckRun(snow, 1428.f, -30.f);
     CheckRun(snow, 2888.f, -1080.f);
 }
