@@ -63,6 +63,7 @@ private:
 
     bool bDebug = false;
     bool bWet = false;
+    int32 DropIndex = 0;
     int Selected = 0;
     float DepthScale = 1.f;
     float Accumulator = 0.f;

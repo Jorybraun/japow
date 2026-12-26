@@ -7,5 +7,7 @@ public class Japow : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore" });
         PrivateDependencyModuleNames.AddRange(new[] { "ProceduralMeshComponent", "ApplicationCore" });
+        RuntimeDependencies.Add("$(ProjectDir)/Content/Mountain/WinterCanopy.bin", StagedFileType.UFS);
+        RuntimeDependencies.Add("$(ProjectDir)/Content/Mountain/Hokkaido.bin", StagedFileType.UFS);
     }
 }

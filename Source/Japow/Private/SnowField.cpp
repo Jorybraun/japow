@@ -8,24 +8,6 @@ namespace JapowSim
 {
 namespace SnowGrid
 {
-constexpr int PerMetre = 20;
-constexpr int EndX = 400 * PerMetre;
-constexpr int EndY = 30 * PerMetre;
-constexpr int CoarseStep = 10; // Every 50 cm, aligned with the deformation grid.
-constexpr int TerrainStride = EndY / CoarseStep + 1;
-constexpr int TileSize = 16;
-constexpr int TileStride = EndY / TileSize + 1;
-
-constexpr std::size_t TileIndex(int ix, int iy)
-{
-    return static_cast<std::size_t>((ix / TileSize) * TileStride + iy / TileSize);
-}
-
-constexpr std::size_t LocalIndex(int ix, int iy)
-{
-    return static_cast<std::size_t>((ix % TileSize) * TileSize + iy % TileSize);
-}
-
 float Ramp(float t)
 {
     t = std::clamp(t, 0.f, 1.f);
@@ -84,23 +66,47 @@ SnowField::SnowField(bool pillows) : pillowLine(pillows)
     Reset(false);
 }
 
+SnowField::SnowField(HokkaidoMountain world)
+    : endX(HokkaidoMountain::Length * PerMetre),
+      endY(2 * HokkaidoMountain::HalfWidth * PerMetre),
+      mountain(std::move(world))
+{
+    terrainCache.resize(CacheSide * CacheSide);
+}
+
+std::size_t SnowField::TileIndex(int ix, int iy) const
+{
+    const int stride = endY / TileSize + 1;
+    return static_cast<std::size_t>(ix / TileSize) * stride + iy / TileSize;
+}
+
+std::size_t SnowField::LocalIndex(int ix, int iy)
+{
+    return static_cast<std::size_t>((ix % TileSize) * TileSize + iy % TileSize);
+}
+
 void SnowField::Reset(bool wet, float depthScale)
 {
     using namespace SnowGrid;
     wetLayer = wet;
-    depthScale = std::isfinite(depthScale) ? std::clamp(depthScale, 0.f, 10.f) : 1.f;
+    coverScale = std::isfinite(depthScale) ? std::clamp(depthScale, 0.f, 10.f) : 1.f;
     tiles.clear();
-    tiles.resize(TileIndex(EndX, EndY) + 1);
+    terrainCache.clear();
+    if (mountain)
+    {
+        terrainCache.resize(CacheSide * CacheSide);
+        return; // Generate fresh mountain cover on demand, even after a preset change.
+    }
     terrain.clear();
-    terrain.reserve((EndX / CoarseStep + 1) * TerrainStride);
+    terrain.reserve((endX / CoarseStep + 1) * (endY / CoarseStep + 1));
 
-    for (int ix = 0; ix <= EndX; ix += CoarseStep)
+    for (int ix = 0; ix <= endX; ix += CoarseStep)
     {
         const float x = static_cast<float>(ix) / PerMetre;
         const float backSlope = Ramp((x - 80.f) / 10.f);
-        for (int iy = 0; iy <= EndY; iy += CoarseStep)
+        for (int iy = 0; iy <= endY; iy += CoarseStep)
         {
-            const float y = static_cast<float>(iy - EndY / 2) / PerMetre;
+            const float y = static_cast<float>(iy - endY / 2) / PerMetre;
             const float offLane = backSlope * Ramp((std::abs(y) - 1.5f) / 5.f);
             const float roller = std::sin(0.21f * x + 0.13f * y);
             const float bump = std::sin(0.82f * x - 0.48f * y) * std::cos(0.64f * y);
@@ -128,15 +134,19 @@ void SnowField::Reset(bool wet, float depthScale)
             }
             const float pocket = TurnProfile(x, y) * std::sin(0.20f * (x - 42.5f) + 0.6f * y);
             const float cover = 1.2f + offLane * 0.28f * drift + 0.27f * pocket;
-            const float depth = depthScale * std::lerp(cover, 0.08f, rib);
-
-            // Snow Gate tuning. Wet snow starts as a settled layer with 4%
-            // liquid by volume, independent of the fresh-snow density fit.
             const float exposure = offLane * (0.6f * roller - 0.4f * drift);
-            const float density = wet ? 240.f + 40.f * exposure : 40.f + 4.f * exposure;
-            terrain.push_back({surface, depth, density * depth, wet ? 0.04f * depth : 0.f, 0.f});
+            terrain.push_back(Cover(surface, std::lerp(cover, 0.08f, rib), exposure));
         }
     }
+}
+
+SnowField::Column SnowField::Cover(float surface, float depth, float exposure) const
+{
+    // Wet snow starts as a settled layer with 4% liquid by volume,
+    // independent of the fresh-snow density fit.
+    depth *= coverScale;
+    const float density = wetLayer ? 240.f + 40.f * exposure : 40.f + 4.f * exposure;
+    return {surface, depth, density * depth, wetLayer ? 0.04f * depth : 0.f, 0.f};
 }
 
 SnowField::Column SnowField::Interpolate(const Column* corner, int stride, float tx, float ty)
@@ -153,39 +163,72 @@ SnowField::Column SnowField::Interpolate(const Column* corner, int stride, float
 
 SnowField::Column SnowField::Fresh(float gx, float gy) const
 {
-    using namespace SnowGrid;
     const float cx = gx / CoarseStep;
     const float cy = gy / CoarseStep;
-    const int ix = (std::min)(static_cast<int>(cx), EndX / CoarseStep - 1);
-    const int iy = (std::min)(static_cast<int>(cy), EndY / CoarseStep - 1);
-    return Interpolate(terrain.data() + ix * TerrainStride + iy, TerrainStride,
+    const int ix = (std::min)(static_cast<int>(cx), endX / CoarseStep - 1);
+    const int iy = (std::min)(static_cast<int>(cy), endY / CoarseStep - 1);
+    if (mountain)
+    {
+        // Use the same four global half-metre vertices for every query,
+        // including materialization of the 5 cm deformation tiles.
+        const auto vertex = [&](int i, int j)
+        {
+            // The moving mesh and both skis repeatedly sample the same
+            // four vertices. Keep only one window of immutable fresh cover.
+            auto& entry = terrainCache[(i % CacheSide) * CacheSide + j % CacheSide];
+            if (entry.row == i && entry.column == j)
+            {
+                return entry.cover;
+            }
+            const float x = float(i * CoarseStep) / PerMetre;
+            const float y = float(j * CoarseStep - endY / 2) / PerMetre;
+            const auto site = mountain->At(x, y);
+            // For a Blender mesh, store only the deformation in the tiles.
+            // Interpolating the rock here would round off triangle edges.
+            const float surface = mountain->HasHeightmap() ? 0.f : site.relief;
+            // One metre of fresh powder above the ledges. Keep the bed
+            // continuous where the cliff joins the surrounding drifts.
+            float depth = 1.2f - 0.48f * site.exposure;
+            if (mountain->HasEastPillows())
+            {
+                const float along = SnowGrid::Ramp((x - 340.f) / 5.f) * SnowGrid::Ramp((430.f - x) / 5.f);
+                const float across = SnowGrid::Ramp((24.f - std::abs(y - 360.f)) / 5.f);
+                depth = std::lerp(depth, 1.f, along * across);
+            }
+            entry = {i, j, Cover(surface, depth, site.exposure)};
+            return entry.cover;
+        };
+        const Column corners[] = {vertex(ix, iy), vertex(ix, iy + 1),
+                                  vertex(ix + 1, iy), vertex(ix + 1, iy + 1)};
+        return Interpolate(corners, 2, cx - float(ix), cy - float(iy));
+    }
+    const int stride = endY / CoarseStep + 1;
+    return Interpolate(terrain.data() + ix * stride + iy, stride,
                        cx - static_cast<float>(ix), cy - static_cast<float>(iy));
 }
 
 SnowField::Column SnowField::Read(int ix, int iy) const
 {
-    using namespace SnowGrid;
-    const auto& tile = tiles[TileIndex(ix, iy)];
-    return tile.empty() ? Fresh(static_cast<float>(ix), static_cast<float>(iy))
-                        : tile[LocalIndex(ix, iy)];
+    const auto tile = tiles.find(TileIndex(ix, iy));
+    return tile == tiles.end() ? Fresh(static_cast<float>(ix), static_cast<float>(iy))
+                               : tile->second[LocalIndex(ix, iy)];
 }
 
 SnowField::Column& SnowField::Edit(int ix, int iy)
 {
-    using namespace SnowGrid;
-    auto& tile = tiles[TileIndex(ix, iy)];
-    if (tile.empty())
+    auto [entry, inserted] = tiles.try_emplace(TileIndex(ix, iy));
+    auto& tile = entry->second;
+    if (inserted)
     {
         // Materialize only touched 80 cm squares, retaining them until Reset.
-        tile.reserve(TileSize * TileSize);
         const int startX = ix - ix % TileSize;
         const int startY = iy - iy % TileSize;
         for (int dx = 0; dx < TileSize; ++dx)
         {
             for (int dy = 0; dy < TileSize; ++dy)
             {
-                tile.push_back(Fresh(static_cast<float>((std::min)(startX + dx, EndX)),
-                                     static_cast<float>((std::min)(startY + dy, EndY))));
+                tile[dx * TileSize + dy] = Fresh(static_cast<float>((std::min)(startX + dx, endX)),
+                                                 static_cast<float>((std::min)(startY + dy, endY)));
             }
         }
     }
@@ -209,15 +252,14 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     {
         return {};
     }
-    x = std::clamp(x, 0.f, 400.f);
-    y = std::clamp(y, -15.f, 15.f);
+    x = std::clamp(x, 0.f, float(Length()));
+    y = std::clamp(y, float(-HalfWidth()), float(HalfWidth()));
     const float gx = x * PerMetre;
-    const float gy = y * PerMetre + EndY / 2;
-    const int ix = (std::min)(static_cast<int>(gx), EndX - 1);
-    const int iy = (std::min)(static_cast<int>(gy), EndY - 1);
+    const float gy = y * PerMetre + endY / 2;
+    const int ix = (std::min)(static_cast<int>(gx), endX - 1);
+    const int iy = (std::min)(static_cast<int>(gy), endY - 1);
     const float tx = gx - static_cast<float>(ix);
     const float ty = gy - static_cast<float>(iy);
-    const auto& tile = tiles[TileIndex(ix, iy)];
     Column column;
     if (!includeEdits)
     {
@@ -225,8 +267,9 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     }
     else if (TileIndex(ix, iy) == TileIndex(ix + 1, iy + 1))
     {
-        column = tile.empty() ? Fresh(gx, gy)
-                              : Interpolate(tile.data() + LocalIndex(ix, iy), TileSize, tx, ty);
+        const auto tile = tiles.find(TileIndex(ix, iy));
+        column = tile == tiles.end() ? Fresh(gx, gy)
+            : Interpolate(tile->second.data() + LocalIndex(ix, iy), TileSize, tx, ty);
     }
     else
     {
@@ -236,7 +279,14 @@ SnowSample SnowField::SampleAt(float x, float y, bool includeEdits) const
     }
     // Keep the roller analytic so coarse grid boundaries and newly allocated
     // tiles cannot introduce steps in slope or spikes in normal acceleration.
-    column.surface += pillowLine ? PillowLine(x, y) : 2.25f * TurnProfile(x, y);
+    if (!mountain)
+    {
+        column.surface += pillowLine ? PillowLine(x, y) : 2.25f * TurnProfile(x, y);
+    }
+    else if (mountain->HasHeightmap())
+    {
+        column.surface += mountain->AuthoredHeight(x, y);
+    }
     // Interpolate conserved quantities before recovering the intensive ones.
     const float invDepth = column.depth > 0.f ? 1.f / column.depth : 0.f;
     return {column.surface, column.depth, column.mass * invDepth,
@@ -255,8 +305,7 @@ void SnowField::Puncture(float x, float y, float penetration)
 
 void SnowField::Deform(float x, float y, float heading, float penetration, bool pole)
 {
-    using namespace SnowGrid;
-    if (!(x >= 0.f && x <= 400.f && y >= -15.f && y <= 15.f && penetration > 0.f)
+    if (!(x >= 0.f && x <= Length() && std::abs(y) <= HalfWidth() && penetration > 0.f)
         || !std::isfinite(heading) || !std::isfinite(penetration))
     {
         return;
@@ -284,7 +333,7 @@ void SnowField::Deform(float x, float y, float heading, float penetration, bool 
     float footprint = 0.f;
     float bankArea = 0.f;
     const float gx = x * PerMetre;
-    const float gy = y * PerMetre + EndY / 2;
+    const float gy = y * PerMetre + endY / 2;
     const float forwardX = std::cos(heading);
     const float forwardY = std::sin(heading);
     const float bankWidth = pole ? 0.06f : (wetLayer ? 0.10f : 0.14f);
@@ -308,12 +357,12 @@ void SnowField::Deform(float x, float y, float heading, float penetration, bool 
             const float lengthWeight = 1.f - along / (2.f * Step);
             const float cut = lengthWeight * std::clamp((Shoulder - across) * PerMetre, 0.f, 1.f);
             footprint += cut; // Keep the off-slope portion out of the cut.
-            if (ix < 0 || ix > EndX || iy < 0 || iy > EndY)
+            if (ix < 0 || ix > endX || iy < 0 || iy > endY)
             {
                 continue;
             }
-            const float area = (ix == 0 || ix == EndX ? 0.5f : 1.f)
-                             * (iy == 0 || iy == EndY ? 0.5f : 1.f);
+            const float area = (ix == 0 || ix == endX ? 0.5f : 1.f)
+                             * (iy == 0 || iy == endY ? 0.5f : 1.f);
             if (cut > 0.f)
             {
                 track[cuts++] = {ix, iy, cut, area};

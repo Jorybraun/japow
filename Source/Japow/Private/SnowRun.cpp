@@ -36,11 +36,14 @@ SkiProfile Profile(const SnowField& field, const SkiMotion& motion, const SkiBla
 }
 }
 
-void SnowRun::Begin(const SnowField& field)
+void SnowRun::Begin(const SnowField& field, float startX, float startY)
 {
     // Keep the player's tuning when returning to the same snow.
     SnowRun fresh;
-    fresh.finish = field.HasPillows() ? CrownFinish : CourseEnd;
+    fresh.bounds.finish = field.HasPillows() ? CrownFinish : float(field.Length() - 2);
+    fresh.bounds.side = float(field.HalfWidth() - 1);
+    fresh.motion.x = std::clamp(startX, 4.f, fresh.bounds.finish - 1.f);
+    fresh.motion.y = std::clamp(startY, -fresh.bounds.side, fresh.bounds.side);
     fresh.motion.planingLift = motion.planingLift;
     fresh.motion.sinkDamping = motion.sinkDamping;
     fresh.motion.lateralDrag = motion.lateralDrag;
@@ -151,7 +154,7 @@ void SnowRun::AdvancePole(float dt, const SkiInput& input, SnowField& field)
     if (pole.reach >= 0.99f && releasing && swingTime >= 0.17f)
     {
         armed = false;
-        if (snow.depth < 0.06f || std::abs(pole.y) > 15.f ||
+        if (snow.depth < 0.06f || std::abs(pole.y) > field.HalfWidth() ||
             motion.skis[pole.side].load <= 0.f || motion.hipHeight - snow.surface > 0.93f)
         {
             return;
@@ -181,13 +184,13 @@ void SnowRun::Advance(float dt, const SkiInput& input, SnowField& field)
     wasTracked = tracked;
     const SkiMotion previous = motion;
     AdvancePole(dt, input, field);
-    const unsigned contacts = motion.StepProfiles(dt, input, snow);
+    const unsigned contacts = motion.StepProfiles(dt, input, snow, bounds);
     touchedFirst |= (contacts & 1u) != 0;
     touchedMiddle |= (contacts & 2u) != 0;
     touchedLast |= (contacts & 4u) != 0;
     if (AtEnd())
     {
-        motion.x = finish;
+        motion.x = bounds.finish;
         motion.speed = 0.f;
         moving = false;
     }

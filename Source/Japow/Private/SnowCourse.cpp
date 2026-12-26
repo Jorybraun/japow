@@ -1,7 +1,9 @@
 #include "SnowCourse.h"
+#include "EastPillows.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/FileHelper.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -10,6 +12,35 @@ namespace
 constexpr int32 TileSize = 5;
 constexpr int32 Rows = 400 / TileSize;
 constexpr int32 Columns = 30 / TileSize;
+constexpr int32 MountainTile = 8;
+
+FIntPoint MountainCell(double X, double Y)
+{
+    return FIntPoint(FMath::FloorToInt(X / MountainTile), FMath::FloorToInt(Y / MountainTile));
+}
+
+int32 MountainIndex(FIntPoint Cell)
+{
+    // Include the overscan cells beyond the ridgeline and both lateral limits.
+    constexpr int32 Stride = 2 * JapowSim::HokkaidoMountain::HalfWidth / MountainTile + 64;
+    return Cell.X * Stride + Cell.Y;
+}
+
+JapowSim::HokkaidoMountain LoadMountain()
+{
+    JapowSim::HokkaidoMountain World;
+    TArray<uint8> Bytes;
+    const FString Path = FPaths::ProjectContentDir() / TEXT("Mountain/Hokkaido.bin");
+    if (!FFileHelper::LoadFileToArray(Bytes, *Path) ||
+        !World.LoadBlenderGrid({Bytes.GetData(), static_cast<std::size_t>(Bytes.Num())}))
+    {
+        UE_LOG(LogTemp, Error, TEXT("Missing or invalid mountain grid %s"), *Path);
+        return World;
+    }
+    UE_LOG(LogTemp, Display, TEXT("JAPOW loaded Blender mountain, %d samples per side"),
+        JapowSim::HokkaidoMountain::BlenderSide);
+    return World;
+}
 
 // Filter only the rendered height change and packing. Read a two-cell margin
 // from the field so adjacent tiles agree even when rebuilt on different frames.
@@ -68,21 +99,29 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
         // Cool the downhill face. Use the same metre-wide baseline on both
         // mesh resolutions so adding tracks never moves the crest shading.
         const float Fall = Field.Undisturbed(X - 0.5f, Y).surface - Field.Undisturbed(X + 0.5f, Y).surface;
-        if (Field.HasPillows())
+        if (Field.HasPillows() || Field.Mountain())
         {
             const float Across = Field.Undisturbed(X, Y - 0.5f).surface - Field.Undisturbed(X, Y + 0.5f).surface;
-            const float Shadow = FMath::SmoothStep(-0.03f, 0.34f, Fall - Across * 0.65f);
-            const float Crest = FMath::SmoothStep(0.18f, 0.9f, Snow.surface);
-            const float Hollow = FMath::SmoothStep(0.f, 0.45f, FMath::Abs(Across) + FMath::Abs(Fall));
-            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.32f,0.40f,0.58f),
-                FLinearColor(0.79f,0.71f,0.65f), Crest);
-            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.16f,0.14f,0.27f), Hollow * (1.f - Crest));
-            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.042f,0.026f,0.088f), Shadow);
-            // Transverse wind fluting and shallow surface grain. Heights
-            // and pressure remain determined by the snow contact field.
-            const float Drift = FMath::PerlinNoise2D(FVector2D(X * 1.7, Y * 0.64));
-            SnowLight *= 0.93f + Drift * 0.15f;
-            return FMath::Lerp(SnowLight, FLinearColor(0.035f,0.021f,0.067f),
+            // Light the approaching ramp, then cut to crimson on steep lee
+            // faces. A common slope baseline keeps the bands fixed across LODs.
+            const float Lee = Fall - Across * 0.65f;
+            const float Light = FMath::SmoothStep(-0.11f, 0.04f, -Lee);
+            const float Shadow = FMath::SmoothStep(0.12f, 0.25f, Lee);
+            FLinearColor SnowLight = FMath::Lerp(FLinearColor(0.34f, 0.35f, 0.42f),
+                FLinearColor(0.87f, 0.84f, 0.80f), Light);
+            SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.115f, 0.025f, 0.042f), Shadow);
+            if (Field.Mountain() && Field.Mountain()->HasEastPillows() && JapowSim::OverlapsEastPillows(X, Y))
+            {
+                // Keep the scooped landing bright below the dark stair face.
+                const float Pocket = FMath::SmoothStep(0.54f, 1.2f, Fall);
+                SnowLight = FMath::Lerp(SnowLight, FLinearColor(0.014f, 0.006f, 0.015f), Pocket);
+            }
+            // Even the 2 m grid resolves these wind streaks. Wet cover has
+            // a more uniform finish, leaving bright dry spray in relief.
+            const float Drift = FMath::PerlinNoise2D(FVector2D(X * 0.21, Y * 0.08));
+            const float Wet = FMath::Clamp(Snow.water / 0.04f, 0.f, 1.f);
+            SnowLight *= FMath::Lerp(0.94f + Drift * 0.16f, 0.81f + Drift * 0.04f, Wet);
+            return FMath::Lerp(SnowLight, FLinearColor(0.028f, 0.013f, 0.024f),
                 FMath::SmoothStep(0.f, 0.085f, Snow.compaction)).ToFColor(false);
         }
         const float Shade = FMath::SmoothStep(0.f, 0.20f, Fall);
@@ -99,7 +138,7 @@ FColor SnowColor(const JapowSim::SnowSample& Snow, ESnowView View,
 
 // Rectangular patch, with the cross-slope dimension contiguous in memory.
 void DrawGrid(UProceduralMeshComponent* Mesh, int32 Width, const TArray<FVector>& Points,
-              const TArray<FColor>& Colors)
+              const TArray<FColor>& Colors, const JapowSim::SnowField* Mountain = nullptr)
 {
     const int32 Height = Points.Num() / Width;
     TArray<FVector> Normals;
@@ -108,6 +147,17 @@ void DrawGrid(UProceduralMeshComponent* Mesh, int32 Width, const TArray<FVector>
     {
         const int32 Row = Index / Width;
         const int32 Col = Index % Width;
+        if (Mountain && (Row <= 1 || Col <= 1 || Row >= Height - 2 || Col >= Width - 2))
+        {
+            // Use the same slope on both sides of every tile boundary.
+            // The vertical skirt must never enter a surface normal.
+            const float X = Points[Index].X * 0.01;
+            const float Y = Points[Index].Y * 0.01;
+            const float Dx = Mountain->Sample(X + 0.1f, Y).surface - Mountain->Sample(X - 0.1f, Y).surface;
+            const float Dy = Mountain->Sample(X, Y + 0.1f).surface - Mountain->Sample(X, Y - 0.1f).surface;
+            Normals.Add(FVector(-Dx, -Dy, 0.2).GetSafeNormal());
+            continue;
+        }
         const FVector Along = Points[Index + (Row < Height - 1 ? Width : 0)]
                             - Points[Index - (Row > 0 ? Width : 0)];
         const FVector Across = Points[Index + (Col < Width - 1 ? 1 : 0)]
@@ -160,6 +210,14 @@ UProceduralMeshComponent* ASnowCourse::MakeMesh()
 void ASnowCourse::BeginPlay()
 {
     Super::BeginPlay();
+    if (FParse::Param(FCommandLine::Get(), TEXT("Mountain")))
+    {
+        Field = MakeUnique<JapowSim::SnowField>(LoadMountain());
+        BuildSpray();
+        BuildGrove();
+        LightSlope();
+        return;
+    }
     Field = MakeUnique<JapowSim::SnowField>(!FParse::Param(FCommandLine::Get(), TEXT("SnowGym")));
     if (Field->HasPillows())
     {
@@ -183,6 +241,12 @@ void ASnowCourse::ResetSnow(bool bWet, float DepthScale)
     Field->Reset(bWet, DepthScale);
     Dirty.Reset();
     Detailed.Reset();
+    if (IsMountain())
+    {
+        Resolutions.Reset();
+        ChangedCells.Reset();
+        return;
+    }
     for (int32 Index = 0; Index < Tiles.Num(); ++Index)
     {
         UpdateTile(Index);
@@ -192,6 +256,12 @@ void ASnowCourse::ResetSnow(bool bWet, float DepthScale)
 void ASnowCourse::CycleView()
 {
     View = static_cast<ESnowView>((static_cast<int32>(View) + 1) % static_cast<int32>(ESnowView::Count));
+    if (IsMountain())
+    {
+        Resolutions.Reset();
+        StreamMountain(FVector2D(Centre.X * MountainTile, Centre.Y * MountainTile));
+        return;
+    }
     for (int32 Index = 0; Index < Tiles.Num(); ++Index)
     {
         UpdateTile(Index);
@@ -215,6 +285,13 @@ void ASnowCourse::MarkTrack(const FVector2D& Position)
     {
         for (double Y : {Position.Y - 0.5, Position.Y + 0.5})
         {
+            if (IsMountain())
+            {
+                const FIntPoint Cell = MountainCell(X, Y);
+                Detailed.Add(MountainIndex(Cell));
+                ChangedCells.Add(Cell);
+                continue;
+            }
             const int32 Row = FMath::Clamp(FMath::FloorToInt(X / TileSize), 0, Rows - 1);
             const int32 Col = FMath::Clamp(FMath::FloorToInt((Y + 15) / TileSize), 0, Columns - 1);
             Dirty.Add(Row * Columns + Col);
@@ -230,6 +307,118 @@ void ASnowCourse::FlushTracks()
         UpdateTile(Index);
     }
     Dirty.Reset();
+}
+
+void ASnowCourse::StreamMountain(const FVector2D& Position)
+{
+    if (!IsMountain())
+    {
+        return;
+    }
+    const FIntPoint Next = MountainCell(Position.X, Position.Y);
+    const bool bImmediate = Resolutions.IsEmpty() || FMath::Abs(Centre.X - Next.X) > 1 ||
+                            FMath::Abs(Centre.Y - Next.Y) > 1;
+    Skyline->SetRelativeLocation(FVector(Position.X, Position.Y, Field->Undisturbed(Position.X, Position.Y).surface) * 100.);
+    if (Centre != Next || Resolutions.IsEmpty())
+    {
+        // Recycle only the cells that fell out of the window. A returning
+        // tile reads its old tracks directly from the persistent snowfield.
+        constexpr int32 Radius = 15;
+        const bool bEastPillows = Field->Mountain()->HasEastPillows();
+        TArray<int32> Free;
+        for (auto It = MountainTiles.CreateIterator(); It; ++It)
+        {
+            const FIntPoint D = It.Key() - Next;
+            if (FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)) > Radius)
+            {
+                Free.Add(It.Value());
+                Resolutions.Remove(It.Key());
+                PendingDetail.Remove(It.Key());
+                It.RemoveCurrent();
+            }
+        }
+        for (int32 I = -Radius; I <= Radius; ++I)
+        {
+            for (int32 J = -Radius; J <= Radius; ++J)
+            {
+                const FIntPoint Cell = Next + FIntPoint(I, J);
+                const int32 Ring = FMath::Max(FMath::Abs(I), FMath::Abs(J));
+                // An 11 cm groove at y=0.25 falls between all samples at
+                // 50 cm spacing. Preserve the near grid on every edited cell,
+                // including when it streams back into the outermost ring.
+                const bool bDetailed = Ring <= 1 || Detailed.Contains(MountainIndex(Cell));
+                int32 Steps = bDetailed ? 80 : Ring <= 4 ? 16 : Ring <= 8 ? 8 : 4;
+                // Keep the round rims and the narrow gaps visible from the
+                // approach. Both strides are multiples of the 10 cm near grid.
+                if (!bDetailed && bEastPillows &&
+                    JapowSim::OverlapsEastPillows(Cell.X * MountainTile, Cell.Y * MountainTile, MountainTile))
+                {
+                    Steps = Ring <= 4 ? 40 : 20;
+                }
+                const bool bNew = !MountainTiles.Contains(Cell);
+                if (bNew)
+                {
+                    MountainTiles.Add(Cell, Free.IsEmpty() ? Tiles.Add(MakeMesh()) : Free.Pop());
+                }
+                if (Steps != Resolutions.FindRef(Cell))
+                {
+                    Resolutions.Add(Cell, Steps);
+                    if (bImmediate || bNew || Ring <= 1)
+                    {
+                        ChangedCells.Add(Cell);
+                    }
+                    else
+                    {
+                        // A previous mesh already covers the cell. Refine
+                        // or simplify it over the following frames.
+                        PendingDetail.Add(Cell);
+                    }
+                }
+            }
+        }
+        Centre = Next;
+    }
+    UpdateGlade(FVector2D(Next.X + .5, Next.Y + .5) * MountainTile, bImmediate);
+    int32 Budget = 8;
+    for (auto It = PendingDetail.CreateIterator(); It && (bImmediate || Budget > 0); ++It)
+    {
+        ChangedCells.Add(*It);
+        Budget -= Resolutions.FindChecked(*It) >= 40 ? 4 : 1;
+        It.RemoveCurrent();
+    }
+    for (FIntPoint Cell : ChangedCells)
+    {
+        PendingDetail.Remove(Cell);
+        if (const int32* Index = MountainTiles.Find(Cell))
+        {
+            UpdateMountainTile(Cell, Tiles[*Index], Resolutions.FindChecked(Cell));
+        }
+    }
+    ChangedCells.Reset();
+}
+
+void ASnowCourse::UpdateMountainTile(FIntPoint Cell, UProceduralMeshComponent* Mesh, int32 Steps)
+{
+    // A narrow vertical skirt hides the gaps between different grid spacings.
+    const int32 Width = Steps + 3;
+    TArray<FVector> Points;
+    TArray<FColor> Colors;
+    Points.Reserve(Width * Width);
+    Colors.Reserve(Width * Width);
+    for (int32 I = -1; I <= Steps + 1; ++I)
+    {
+        const float X = Cell.X * MountainTile + MountainTile * FMath::Clamp(I, 0, Steps) / float(Steps);
+        for (int32 J = -1; J <= Steps + 1; ++J)
+        {
+            const float Y = Cell.Y * MountainTile + MountainTile * FMath::Clamp(J, 0, Steps) / float(Steps);
+            const auto Snow = Field->Sample(X, Y);
+            const bool bSkirt = I < 0 || I > Steps || J < 0 || J > Steps;
+            Points.Add(FVector(X, Y, Snow.surface - (bSkirt ? 0.65 : 0.)) * 100.);
+            Colors.Add(SnowColor(Snow, View, *Field, X, Y));
+        }
+    }
+    DrawGrid(Mesh, Width, Points, Colors, Field.Get());
+    UpdateCornice(Mesh, Cell.X * MountainTile, Cell.Y * MountainTile, Detailed.Contains(MountainIndex(Cell)));
 }
 
 void ASnowCourse::UpdateTile(int32 Index)
@@ -325,7 +514,7 @@ void ASnowCourse::LightSlope()
     Haze->SetFogInscatteringColor(FLinearColor(0.67f, 0.78f, 0.93f));
     Haze->SetFogDensity(0.036f);
     Haze->SetFogHeightFalloff(0.06f);
-    if (Field->HasPillows())
+    if (Field->HasPillows() || IsMountain())
     {
         Haze->SetFogInscatteringColor(FLinearColor(0.54f, 0.33f, 0.39f));
         Haze->SetFogDensity(0.012f);

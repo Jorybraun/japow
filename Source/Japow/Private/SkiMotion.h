@@ -15,6 +15,12 @@ struct SkiContact
 constexpr float ContactArm = 0.72f;
 constexpr float CourseEnd = 398.f;
 
+struct SkiBounds
+{
+    float finish = CourseEnd;
+    float side = 14.f;
+};
+
 struct SkiProfile
 {
     SkiContact tip, boot, tail;
@@ -118,6 +124,6 @@ struct SkiMotion
 
     SkiMotion();
     void Step(float dt, const SkiInput& input, const SkiContact& left, const SkiContact& right);
-    unsigned StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2]);
+    unsigned StepProfiles(float dt, const SkiInput& input, const SkiProfile (&snow)[2], SkiBounds bounds = {});
 };
 }

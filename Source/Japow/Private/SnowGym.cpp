@@ -11,9 +11,13 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "LineCheck.h"
+#include "MountainDrops.h"
 
 namespace
 {
+using JapowMountain::FDrop;
+using JapowMountain::Drops;
+
 constexpr float PhysicsStep = 1.f / 120.f;
 const TCHAR* const Settings[] = {
     TEXT("Snow depth"), TEXT("Planing lift"), TEXT("Sink damping"),
@@ -52,7 +56,7 @@ void ASnowSkier::BeginPlay()
 {
     Super::BeginPlay();
     Course = GetWorld()->SpawnActor<ASnowCourse>(FVector::ZeroVector, FRotator(-24, 0, 0));
-    Rig->Build(Course->Snow().HasPillows());
+    Rig->Build(Course->Snow().HasPillows() || Course->IsMountain());
 #if !UE_BUILD_SHIPPING
     float TimeScale = 1;
     if (FParse::Value(FCommandLine::Get(), TEXT("SkiSpeed="), TimeScale))
@@ -90,6 +94,7 @@ void ASnowSkier::Step(const JapowSim::SkiInput& Input)
 void ASnowSkier::UpdatePose(float DeltaSeconds)
 {
     const auto& Motion = Run.motion;
+    Course->StreamMountain(FVector2D(Motion.x, Motion.y));
     const float Mid = Course->Sample(FVector2D(Motion.x, Motion.y)).surface;
     const FVector Pivot(Motion.x, Motion.y, Mid);
     SetActorLocationAndRotation(Course->WorldPoint(Pivot), Course->GetActorRotation());
@@ -97,7 +102,7 @@ void ASnowSkier::UpdatePose(float DeltaSeconds)
 
     FollowYaw = FMath::FInterpTo(FollowYaw, Motion.heading * 0.46f, DeltaSeconds, 4.f);
     const FVector Aim(FMath::Cos(FollowYaw), FMath::Sin(FollowYaw), 0);
-    const bool bCrowns = Course->Snow().HasPillows();
+    const bool bCrowns = Course->Snow().HasPillows() || Course->IsMountain();
     // Follow the skier through the hollow instead of dipping to the bed below an airborne ski.
     const FVector Side(-Aim.Y, Aim.X, 0.);
     const FVector Focus(Motion.x, Motion.y, Motion.hipHeight + 0.30);
@@ -163,7 +168,8 @@ FString ASnowSkier::SettingsText()
 
 void ASnowSkier::ReturnToTop()
 {
-    Run.Begin(Course->Snow());
+    const FDrop& Drop = Drops[DropIndex];
+    Run.Begin(Course->Snow(), Drop.X, Drop.Y);
     ResetView();
 }
 
@@ -187,11 +193,22 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
         bDebug = !bDebug;
     }
 #endif
+    if (!bDebug && !Run.moving && Course->IsMountain())
+    {
+        const int32 Change = Pressed(EKeys::Right, EKeys::Gamepad_DPad_Right)
+                           - Pressed(EKeys::Left, EKeys::Gamepad_DPad_Left);
+        if (Change != 0)
+        {
+            constexpr int32 Count = UE_ARRAY_COUNT(Drops);
+            DropIndex = (DropIndex + Change + Count) % Count;
+            ReturnToTop();
+        }
+    }
     if (Pressed(EKeys::R, EKeys::Gamepad_FaceButton_Top))
     {
         ReturnToTop();
     }
-    if (!bDebug && Course->Snow().HasPillows() && Pressed(EKeys::F, EKeys::Gamepad_FaceButton_Right))
+    if (!bDebug && (Course->Snow().HasPillows() || Course->IsMountain()) && Pressed(EKeys::F, EKeys::Gamepad_FaceButton_Right))
     {
         Course->ResetSnow(bWet, DepthScale);
         ReturnToTop();
@@ -206,11 +223,11 @@ void ASnowSkier::HandleKeys(APlayerController& Player)
         (!Run.moving && Player.WasInputKeyJustPressed(EKeys::LeftMouseButton)))
     {
         const bool bRetry = Run.AtEnd();
-        Run.ToggleMovement(Course->Snow());
         if (bRetry)
         {
-            ResetView();
+            ReturnToTop();
         }
+        Run.ToggleMovement(Course->Snow());
     }
     if (!bDebug)
     {
@@ -325,10 +342,16 @@ void ASnowGymHUD::DrawHUD()
     {
         const bool bCrowns = Skier->Course->Snow().HasPillows();
         const bool bAtEnd = Line.AtEnd();
-        const bool bStart = Line.motion.x <= 4.f;
+        const bool bStart = Line.motion.x <= Drops[Skier->DropIndex].X;
         FString Title = bCrowns ? TEXT("Three Crowns") : TEXT("Snow Gym");
         FString Cue = bCrowns ? TEXT("Tuck with both triggers or Ctrl") : TEXT("Steer with the left stick or A / D");
         FString Detail = bCrowns ? TEXT("Release on impact to fly farther") : TEXT("Pull back to float, Space to brake");
+        if (Skier->Course->IsMountain())
+        {
+            Title = Drops[Skier->DropIndex].Name;
+            Cue = TEXT("D-pad left / right    Choose drop");
+            Detail = TEXT("Both triggers crouch    R / Y returns");
+        }
         if (bAtEnd)
         {
             Title = TEXT("Run complete");
@@ -336,7 +359,8 @@ void ASnowGymHUD::DrawHUD()
             {
                 Title = Line.touchedMiddle ? TEXT("All three linked") : TEXT("Middle cleared");
             }
-            Cue = Line.touchedMiddle ? TEXT("Try releasing at first contact") : TEXT("Stay tucked for a lower line");
+            Cue = Skier->Course->IsMountain() ? TEXT("Return to the ridge") :
+                Line.touchedMiddle ? TEXT("Try releasing at first contact") : TEXT("Stay tucked for a lower line");
             Detail = bCrowns ? TEXT("Fresh snow    B / Circle / F") : TEXT("Switch snow    X / Square / P");
         }
         const FString Action = bAtEnd ? TEXT("Ride again") : bStart ? TEXT("Drop in") : TEXT("Resume");
